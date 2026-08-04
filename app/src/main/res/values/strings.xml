@@ -1,0 +1,136 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FreeProxy</string>
+
+    <!-- Navigation -->
+    <string name="nav_home">Home</string>
+    <string name="nav_configs">Profiles</string>
+    <string name="nav_settings">Settings</string>
+
+    <!-- Home -->
+    <string name="status_disconnected">Disconnected</string>
+    <string name="status_connecting">Connecting…</string>
+    <string name="status_connected">Connected</string>
+    <string name="status_error">Error</string>
+    <string name="action_connect">Connect</string>
+    <string name="action_disconnect">Disconnect</string>
+    <string name="home_no_profile">No profile selected</string>
+    <string name="home_no_profile_hint">Add a proxy profile to get started</string>
+    <string name="home_select_profile">Choose profile</string>
+    <string name="home_active_profile">Active profile</string>
+    <string name="home_upload">Upload</string>
+    <string name="home_download">Download</string>
+    <string name="home_connections">Sessions</string>
+    <string name="home_routing">Routing</string>
+    <string name="home_routing_all">All apps</string>
+    <plurals name="home_routing_allow">
+        <item quantity="one">%1$d app allowed</item>
+        <item quantity="other">%1$d apps allowed</item>
+    </plurals>
+    <plurals name="home_routing_disallow">
+        <item quantity="one">%1$d app bypassed</item>
+        <item quantity="other">%1$d apps bypassed</item>
+    </plurals>
+
+    <!-- Profiles -->
+    <string name="profiles_title">Proxy profiles</string>
+    <string name="profiles_empty">No profiles yet</string>
+    <string name="profiles_empty_hint">Tap + to add a SOCKS5 or HTTP proxy</string>
+    <string name="profile_add">Add profile</string>
+    <string name="profile_edit">Edit profile</string>
+    <string name="profile_name">Name</string>
+    <string name="profile_type">Protocol</string>
+    <string name="profile_host">Server</string>
+    <string name="profile_port">Port</string>
+    <string name="profile_auth">Authentication</string>
+    <string name="profile_username">Username</string>
+    <string name="profile_password">Password</string>
+    <string name="profile_udp">Forward UDP over SOCKS5</string>
+    <string name="profile_udp_hint">Requires the proxy to support UDP ASSOCIATE. When off, UDP is dropped and DNS falls back to TCP.</string>
+    <string name="profile_in_use">In use</string>
+    <string name="profile_delete_title">Delete profile?</string>
+    <string name="profile_delete_message">“%1$s” will be removed permanently.</string>
+    <string name="profile_duplicate">Duplicate</string>
+    <string name="error_name_required">Name is required</string>
+    <string name="error_host_required">Server address is required</string>
+    <string name="error_port_invalid">Port must be between 1 and 65535</string>
+
+    <!-- Apps -->
+    <string name="apps_title">Per-app proxy</string>
+    <string name="apps_mode">Mode</string>
+    <string name="apps_mode_all">All apps</string>
+    <string name="apps_mode_allow">Allow list</string>
+    <string name="apps_mode_disallow">Bypass list</string>
+    <string name="apps_mode_all_desc">Every app goes through the proxy</string>
+    <string name="apps_mode_allow_desc">Only selected apps go through the proxy</string>
+    <string name="apps_mode_disallow_desc">Selected apps bypass the proxy</string>
+    <string name="apps_search">Search apps</string>
+    <plurals name="apps_selected">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <string name="apps_show_system">Show system apps</string>
+    <string name="apps_select_all">Select all</string>
+    <string name="apps_clear">Clear</string>
+    <string name="apps_restart_hint">Changes apply after reconnecting</string>
+
+    <!-- Settings -->
+    <string name="settings_title">Settings</string>
+    <string name="settings_appearance">Appearance</string>
+    <string name="settings_theme">Theme</string>
+    <string name="settings_theme_system">Follow system</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_dynamic_color">Dynamic color</string>
+    <string name="settings_dynamic_color_desc">Use colors from your wallpaper (Android 12+)</string>
+    <string name="settings_network">Network</string>
+    <string name="settings_dns">DNS server</string>
+    <string name="settings_mtu">MTU</string>
+    <string name="settings_ipv6">Block IPv6</string>
+    <string name="settings_ipv6_desc">Capture IPv6 traffic in the tunnel and drop it, so it cannot leak around the proxy</string>
+    <string name="settings_bypass_lan">Bypass private networks</string>
+    <string name="settings_bypass_lan_desc">Send LAN traffic directly instead of through the proxy</string>
+    <string name="settings_auto_start">Start on boot</string>
+    <string name="settings_auto_start_desc">Reconnect the last profile after restart</string>
+    <string name="settings_about">About</string>
+    <string name="settings_version">Version</string>
+    <string name="settings_reset">Reset to defaults</string>
+
+    <!-- Notification -->
+    <string name="notif_channel_name">VPN status</string>
+    <string name="notif_channel_desc">Shows the tunnel state and traffic counters</string>
+    <string name="notif_connected_title">Connected · %1$s</string>
+    <string name="notif_connecting_title">Connecting…</string>
+    <string name="notif_traffic">↑ %1$s   ↓ %2$s</string>
+    <string name="notif_action_stop">Disconnect</string>
+
+    <!-- Common -->
+    <string name="save">Save</string>
+    <string name="cancel">Cancel</string>
+    <string name="delete">Delete</string>
+
+    <!-- Logging -->
+    <string name="nav_logging">Logging</string>
+    <string name="log_title">Logging</string>
+    <string name="log_clear">Clear log</string>
+    <string name="log_empty">No activity yet</string>
+    <string name="log_empty_hint">Connect a profile to see DNS lookups and connections here</string>
+    <string name="log_scroll_to_bottom">Jump to latest</string>
+
+    <!-- DNS resolution -->
+    <string name="profile_dns_mode">DNS resolution</string>
+    <string name="dns_mode_proxy">Through proxy</string>
+    <string name="dns_mode_direct">Direct</string>
+    <string name="dns_mode_proxy_desc">Lookups go through the proxy — the local network cannot see them</string>
+    <string name="dns_mode_direct_desc">Lookups go out directly — faster, but visible to the local network</string>
+
+    <!-- Connectivity check -->
+    <string name="profile_test">Test connection</string>
+    <string name="profile_test_running">Testing…</string>
+    <string name="profile_test_success">Proxy reachable (%1$d ms)</string>
+
+    <!-- Auto stop -->
+    <string name="settings_stop_on_loss">Stop automatically</string>
+    <string name="settings_stop_on_loss_desc">Stop the tunnel when the underlying network is lost</string>
+    <string name="settings_per_app">Per-app proxy</string>
+</resources>

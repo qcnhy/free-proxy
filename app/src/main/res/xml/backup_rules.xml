@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<full-backup-content>
+    <!-- 代理配置里含有明文凭据，不参与云备份 -->
+    <exclude
+        domain="file"
+        path="datastore" />
+</full-backup-content>

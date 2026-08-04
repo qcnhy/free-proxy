@@ -1,0 +1,133 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">FreeProxy</string>
+
+    <!-- 导航 -->
+    <string name="nav_home">首页</string>
+    <string name="nav_configs">配置</string>
+    <string name="nav_settings">设置</string>
+
+    <!-- 首页 -->
+    <string name="status_disconnected">未连接</string>
+    <string name="status_connecting">连接中…</string>
+    <string name="status_connected">已连接</string>
+    <string name="status_error">出错</string>
+    <string name="action_connect">连接</string>
+    <string name="action_disconnect">断开</string>
+    <string name="home_no_profile">未选择配置</string>
+    <string name="home_no_profile_hint">先添加一个代理配置</string>
+    <string name="home_select_profile">选择配置</string>
+    <string name="home_active_profile">当前配置</string>
+    <string name="home_upload">上传</string>
+    <string name="home_download">下载</string>
+    <string name="home_connections">会话数</string>
+    <string name="home_routing">分流</string>
+    <string name="home_routing_all">全部应用</string>
+    <plurals name="home_routing_allow">
+        <item quantity="other">仅 %1$d 个应用</item>
+    </plurals>
+    <plurals name="home_routing_disallow">
+        <item quantity="other">绕过 %1$d 个应用</item>
+    </plurals>
+
+    <!-- 配置 -->
+    <string name="profiles_title">代理配置</string>
+    <string name="profiles_empty">还没有配置</string>
+    <string name="profiles_empty_hint">点击 + 添加 SOCKS5 或 HTTP 代理</string>
+    <string name="profile_add">添加配置</string>
+    <string name="profile_edit">编辑配置</string>
+    <string name="profile_name">名称</string>
+    <string name="profile_type">协议</string>
+    <string name="profile_host">服务器</string>
+    <string name="profile_port">端口</string>
+    <string name="profile_auth">身份验证</string>
+    <string name="profile_username">用户名</string>
+    <string name="profile_password">密码</string>
+    <string name="profile_udp">通过 SOCKS5 转发 UDP</string>
+    <string name="profile_udp_hint">需要代理支持 UDP ASSOCIATE。关闭时 UDP 将被丢弃，DNS 自动改用 TCP 查询。</string>
+    <string name="profile_in_use">使用中</string>
+    <string name="profile_delete_title">删除配置？</string>
+    <string name="profile_delete_message">“%1$s”将被永久删除。</string>
+    <string name="profile_duplicate">复制</string>
+    <string name="error_name_required">请填写名称</string>
+    <string name="error_host_required">请填写服务器地址</string>
+    <string name="error_port_invalid">端口需在 1 到 65535 之间</string>
+
+    <!-- 分应用代理 -->
+    <string name="apps_title">分应用代理</string>
+    <string name="apps_mode">模式</string>
+    <string name="apps_mode_all">全部应用</string>
+    <string name="apps_mode_allow">白名单</string>
+    <string name="apps_mode_disallow">黑名单</string>
+    <string name="apps_mode_all_desc">所有应用都走代理</string>
+    <string name="apps_mode_allow_desc">仅选中的应用走代理</string>
+    <string name="apps_mode_disallow_desc">选中的应用不走代理</string>
+    <string name="apps_search">搜索应用</string>
+    <plurals name="apps_selected">
+        <item quantity="other">已选 %1$d 个</item>
+    </plurals>
+    <string name="apps_show_system">显示系统应用</string>
+    <string name="apps_select_all">全选</string>
+    <string name="apps_clear">清空</string>
+    <string name="apps_restart_hint">重新连接后生效</string>
+
+    <!-- 设置 -->
+    <string name="settings_title">设置</string>
+    <string name="settings_appearance">外观</string>
+    <string name="settings_theme">主题</string>
+    <string name="settings_theme_system">跟随系统</string>
+    <string name="settings_theme_light">浅色</string>
+    <string name="settings_theme_dark">深色</string>
+    <string name="settings_dynamic_color">动态取色</string>
+    <string name="settings_dynamic_color_desc">使用壁纸配色（Android 12 及以上）</string>
+    <string name="settings_network">网络</string>
+    <string name="settings_dns">DNS 服务器</string>
+    <string name="settings_mtu">MTU</string>
+    <string name="settings_ipv6">阻断 IPv6</string>
+    <string name="settings_ipv6_desc">把 IPv6 流量收进隧道并丢弃，避免绕过代理泄漏出去</string>
+    <string name="settings_bypass_lan">绕过内网地址</string>
+    <string name="settings_bypass_lan_desc">局域网流量直连，不经过代理</string>
+    <string name="settings_auto_start">开机自启</string>
+    <string name="settings_auto_start_desc">重启后自动连接上次使用的配置</string>
+    <string name="settings_about">关于</string>
+    <string name="settings_version">版本</string>
+    <string name="settings_reset">恢复默认设置</string>
+
+    <!-- 通知 -->
+    <string name="notif_channel_name">VPN 状态</string>
+    <string name="notif_channel_desc">显示隧道状态与流量统计</string>
+    <string name="notif_connected_title">已连接 · %1$s</string>
+    <string name="notif_connecting_title">连接中…</string>
+    <string name="notif_traffic">↑ %1$s   ↓ %2$s</string>
+    <string name="notif_action_stop">断开</string>
+
+    <!-- 通用 -->
+    <string name="save">保存</string>
+    <string name="cancel">取消</string>
+    <string name="delete">删除</string>
+
+    <!-- 日志 -->
+    <string name="nav_logging">日志</string>
+    <string name="log_title">日志</string>
+    <string name="log_clear">清空日志</string>
+    <string name="log_empty">暂无记录</string>
+    <string name="log_empty_hint">连接后，这里会显示 DNS 查询与连接情况</string>
+    <string name="log_scroll_to_bottom">回到最新</string>
+
+    <!-- DNS 解析 -->
+    <string name="profile_dns_mode">DNS 解析</string>
+    <string name="dns_mode_proxy">经代理</string>
+    <string name="dns_mode_direct">本地直连</string>
+    <string name="dns_mode_proxy_desc">查询走代理，所在网络看不到你查了什么</string>
+    <string name="dns_mode_direct_desc">查询直接发出，更快，但对所在网络可见</string>
+
+    <!-- 连通性检测 -->
+    <string name="profile_test">测试连接</string>
+    <string name="profile_test_running">测试中…</string>
+    <string name="profile_test_success">代理可用（%1$d 毫秒）</string>
+
+    <!-- 断网自动停止 -->
+    <string name="settings_stop_on_loss">断网自动停止</string>
+    <string name="settings_stop_on_loss_desc">底层网络断开时自动停止隧道</string>
+    <string name="settings_per_app">分应用代理</string>
+</resources>

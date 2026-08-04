@@ -1,0 +1,14 @@
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <!-- 盾牌：代表隧道保护 -->
+    <path
+        android:fillColor="#4ADE80"
+        android:pathData="M54,24 L78,33 L78,55 C78,71.5 67.5,82.5 54,88 C40.5,82.5 30,71.5 30,55 L30,33 Z" />
+    <!-- 箭头：代表流量被转发到代理 -->
+    <path
+        android:fillColor="#0F3D2E"
+        android:pathData="M40,50 L55,50 L55,43 L68,55 L55,67 L55,60 L40,60 Z" />
+</vector>
