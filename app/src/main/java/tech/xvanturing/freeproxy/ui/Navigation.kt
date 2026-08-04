@@ -165,11 +165,9 @@ fun FreeProxyRoot(viewModel: MainViewModel) {
                         viewModel = viewModel,
                         contentPadding = padding,
                         onToggleConnection = onToggleConnection,
-                        onNavigateToProfiles = {
-                            navController.navigate(Destination.PROFILES.route) {
-                                launchSingleTop = true
-                            }
-                        },
+                        // 走和底部导航同一套栈管理：配置页是平级目的地，不能压在首页上面，
+                        // 否则它落在 tab 的 saveState/restoreState 之外，点回“首页”会没反应
+                        onNavigateToProfiles = { navigateTo(Destination.PROFILES) },
                     )
                 }
                 composable(Destination.PROFILES.route) {
