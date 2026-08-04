@@ -3,8 +3,9 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
+    <!-- 主题图标：与前景层同一套坐标，箭头靠 evenOdd 挖空。 -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M54,24 L78,33 L78,55 C78,71.5 67.5,82.5 54,88 C40.5,82.5 30,71.5 30,55 L30,33 Z M40,50 L40,60 L55,60 L55,67 L68,55 L55,43 L55,50 Z"
+        android:pathData="M54,28 L74,36 L74,55 C74,67.5 65,77.5 54,82 C43,77.5 34,67.5 34,55 L34,36 Z M42,50 L42,58 L56,58 L56,63 L66,54 L56,45 L56,50 Z"
         android:fillType="evenOdd" />
 </vector>

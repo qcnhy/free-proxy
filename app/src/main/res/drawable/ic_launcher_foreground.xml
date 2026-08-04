@@ -3,12 +3,16 @@
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
-    <!-- 盾牌：代表隧道保护 -->
+    <!--
+      108dp 画布里只有中心 72dp（18~90）会被启动器的遮罩露出来。
+      盾牌按 Material 产品图标的 keyline 收到 40x54dp，四周留出呼吸空间，
+      几何中心比画布中心低 1dp —— 盾牌下半收尖，正中对齐反而显得头重。
+    -->
     <path
         android:fillColor="#4ADE80"
-        android:pathData="M54,24 L78,33 L78,55 C78,71.5 67.5,82.5 54,88 C40.5,82.5 30,71.5 30,55 L30,33 Z" />
+        android:pathData="M54,28 L74,36 L74,55 C74,67.5 65,77.5 54,82 C43,77.5 34,67.5 34,55 L34,36 Z" />
     <!-- 箭头：代表流量被转发到代理 -->
     <path
         android:fillColor="#0F3D2E"
-        android:pathData="M40,50 L55,50 L55,43 L68,55 L55,67 L55,60 L40,60 Z" />
+        android:pathData="M42,50 L56,50 L56,45 L66,54 L56,63 L56,58 L42,58 Z" />
 </vector>
