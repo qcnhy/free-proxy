@@ -6,11 +6,11 @@ plugins {
 }
 
 android {
-    namespace = "com.freeproxy.tunnel"
+    namespace = "tech.xvanturing.freeproxy"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.freeproxy.tunnel"
+        applicationId = "tech.xvanturing.freeproxy"
         minSdk = 24
         targetSdk = 36
         versionCode = 1

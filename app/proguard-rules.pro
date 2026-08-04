@@ -9,10 +9,10 @@
     kotlinx.serialization.KSerializer serializer(...);
 }
 
--keep,includedescriptorclasses class com.freeproxy.tunnel.**$$serializer { *; }
--keepclassmembers class com.freeproxy.tunnel.** {
+-keep,includedescriptorclasses class tech.xvanturing.freeproxy.**$$serializer { *; }
+-keepclassmembers class tech.xvanturing.freeproxy.** {
     *** Companion;
 }
--keepclasseswithmembers class com.freeproxy.tunnel.** {
+-keepclasseswithmembers class tech.xvanturing.freeproxy.** {
     kotlinx.serialization.KSerializer serializer(...);
 }
