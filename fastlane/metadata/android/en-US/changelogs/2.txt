@@ -1,0 +1,2 @@
+* Fixed: after opening Profiles from the home screen, tapping the Home tab did nothing — you had to press back
+* Reworked the profile editor: consistent spacing between sections, "Test connection" pinned to the bottom so it stays reachable, and the system bars no longer turn grey when the editor opens
