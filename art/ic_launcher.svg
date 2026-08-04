@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  应用图标的矢量源文件，坐标与 app/src/main/res/mipmap/ic_launcher.xml 一致
+  （即无遮罩的完整方形版本）。改动后用 art/render-icon.sh 重新导出商店用图。
+-->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 108" width="512" height="512">
+  <rect width="108" height="108" fill="#0F3D2E"/>
+  <path fill="#4ADE80"
+        d="M54,20.2 L80,30.6 L80,55.3 C80,71.55 68.3,84.55 54,90.4 C39.7,84.55 28,71.55 28,55.3 L28,30.6 Z"/>
+  <path fill="#0F3D2E"
+        d="M38.4,48.8 L56.6,48.8 L56.6,42.3 L69.6,54 L56.6,65.7 L56.6,59.2 L38.4,59.2 Z"/>
+</svg>

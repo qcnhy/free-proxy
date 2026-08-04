@@ -1,0 +1,1 @@
+Route your traffic through a SOCKS5 or HTTP proxy, per app.

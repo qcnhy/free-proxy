@@ -1,0 +1,26 @@
+# 提交给 F-Droid 时，把本文件复制到 fdroiddata 仓库的
+# metadata/tech.xvanturing.freeproxy.yml，然后开 merge request。
+# 应用描述、图标与截图由 F-Droid 从本仓库的 fastlane/ 目录自动抓取，不写在这里。
+Categories:
+  - Internet
+  - Security
+License: Apache-2.0
+AuthorName: xVanTuring
+SourceCode: https://github.com/xVanTuring/free-proxy
+IssueTracker: https://github.com/xVanTuring/free-proxy/issues
+
+RepoType: git
+Repo: https://github.com/xVanTuring/free-proxy.git
+
+Builds:
+  - versionName: 1.0.0
+    versionCode: 1
+    commit: v1.0.0
+    subdir: app
+    gradle:
+      - yes
+
+AutoUpdateMode: Version
+UpdateCheckMode: Tags
+CurrentVersion: 1.0.0
+CurrentVersionCode: 1

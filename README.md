@@ -101,6 +101,17 @@ Kotlin 实现了一个精简的用户态 TCP/IP 栈，好处是无需 NDK、无 
 | 凭据明文存储 | 代理密码明文存于应用私有目录，已排除出云备份，但未做加密 |
 | 应用归属需 Android 10+ | 日志里的应用识别依赖 `getConnectionOwnerUid`，更早系统上会留空 |
 
+## 发布到 F-Droid
+
+商店素材放在 `fastlane/metadata/android/{en-US,zh-CN}/`，F-Droid 会从本仓库自动抓取
+描述、图标与截图；每次发新版需要新增 `changelogs/<versionCode>.txt`。
+图标改动后跑 `art/render-icon.sh` 重新导出 512×512 的 `images/icon.png`。
+
+上架流程：给版本打好 `vX.Y.Z` tag，把 `fdroid/tech.xvanturing.freeproxy.yml` 复制到
+[fdroiddata](https://gitlab.com/fdroid/fdroiddata) 的 `metadata/` 下并开 merge request。
+合并后由 F-Droid 的构建服务器从源码编译并用他们的 key 签名 —— 也就是说，
+F-Droid 版与自行签名的 APK 互不兼容，不能直接覆盖升级。
+
 ## 测试
 
 `app/src/test/` 下有 19 个单元测试，覆盖路由补集计算（含边界地址与重叠检查）、
@@ -108,3 +119,7 @@ IP/TCP/UDP 包的构造-解析往返、校验和自洽性、序列号回绕比�
 以及 DNS 报文解析（压缩指针、畸形报文、自指指针的死循环防御）。
 
 完整链路需要真机验证：装上后添加一条代理配置，点连接，授予 VPN 权限即可。
+
+## 许可证
+
+[Apache License 2.0](LICENSE)。

@@ -1,0 +1,7 @@
+First release.
+
+* SOCKS5 and HTTP CONNECT profiles, with auth and a pre-save connectivity test
+* Per-app routing: all apps, allow list, or bypass list
+* Live activity log with per-app attribution and resolved hostnames
+* Per-profile DNS mode, IPv6 leak blocking, private-network bypass, start on boot
+* Material 3 interface with dynamic colour and a tablet layout
