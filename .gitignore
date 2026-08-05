@@ -10,6 +10,8 @@ captures/
 .cxx/
 *.apk
 *.keystore
+*.jks
+keystore.properties
 
 # 仅供参考的界面截图，不进版本库
 super-proxy-references/

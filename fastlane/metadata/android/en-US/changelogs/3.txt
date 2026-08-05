@@ -1,0 +1,4 @@
+Build changes only — no functional changes since 1.0.1.
+
+* Compiled against Java 21, matching the F-Droid build server
+* Releases are now signed with the developer's own key, so F-Droid can verify that the published APK is reproducible from source
