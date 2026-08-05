@@ -24,8 +24,8 @@ android {
         applicationId = "tech.xvanturing.freeproxy"
         minSdk = 24
         targetSdk = 36
-        versionCode = 3
-        versionName = "1.0.2"
+        versionCode = 4
+        versionName = "1.0.3"
     }
 
     androidResources {
@@ -45,6 +45,11 @@ android {
 
     buildTypes {
         release {
+            // 不把构建时的 git commit 写进 APK：它取决于构建时机而非源码内容，
+            // 一旦在打 tag 之前构建就会与 F-Droid 从 tag 构建的结果不一致。
+            vcsInfo {
+                include = false
+            }
             if (keystorePropsFile.exists()) {
                 signingConfig = signingConfigs.getByName("release")
             }
@@ -68,6 +73,13 @@ android {
 
     packaging {
         resources.excludes += "/META-INF/{AL2.0,LGPL2.1}"
+    }
+
+    // 不把依赖清单写进 APK 签名块：那是给 Google Play 用的加密专有元数据，
+    // F-Droid 的扫描器会以 "extra signing block 'Dependency metadata'" 拒绝。
+    dependenciesInfo {
+        includeInApk = false
+        includeInBundle = false
     }
 }
 

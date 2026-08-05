@@ -1,0 +1,4 @@
+Build changes only — no functional changes since 1.0.2.
+
+* Removed the dependency metadata that the build tools embed in the APK signing block; it is opaque, proprietary data meant for Google Play
+* Stopped embedding the build-time git commit in the APK, so the build no longer depends on when it was made
