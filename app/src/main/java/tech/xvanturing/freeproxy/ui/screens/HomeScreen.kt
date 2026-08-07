@@ -1,6 +1,7 @@
 package tech.xvanturing.freeproxy.ui.screens
 
 import android.os.SystemClock
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -8,6 +9,9 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Arrangement
@@ -60,6 +64,7 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import tech.xvanturing.freeproxy.R
@@ -348,12 +353,18 @@ private fun StatusHero(
                 }
             }
 
-            if (status == VpnStatus.CONNECTING) {
-                CircularProgressIndicator(
-                    modifier = Modifier.size(148.dp),
-                    color = statusColor,
-                    strokeWidth = 2.dp,
-                )
+            AnimatedContent(
+                targetState = status == VpnStatus.CONNECTING,
+                transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(300)) },
+                label = "connectingRing",
+            ) { connecting ->
+                if (connecting) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(148.dp),
+                        color = statusColor,
+                        strokeWidth = 2.dp,
+                    )
+                }
             }
 
             Surface(
@@ -364,41 +375,69 @@ private fun StatusHero(
                 modifier = Modifier.size(132.dp),
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    Icon(
-                        imageVector = statusIcon,
-                        contentDescription = statusLabel,
-                        modifier = Modifier.size(56.dp),
-                    )
+                    AnimatedContent(
+                        targetState = statusIcon,
+                        transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(300)) },
+                        label = "statusIcon",
+                    ) { icon ->
+                        Icon(
+                            imageVector = icon,
+                            contentDescription = statusLabel,
+                            modifier = Modifier.size(56.dp),
+                        )
+                    }
                 }
             }
         }
 
         Spacer(Modifier.height(12.dp))
-        Text(
-            text = statusLabel,
-            style = MaterialTheme.typography.headlineSmall,
-            color = statusColor,
-        )
-        Spacer(Modifier.height(8.dp))
-        if (connected) {
-            Surface(
-                shape = RoundedCornerShape(percent = 50),
-                color = statusColor.copy(alpha = 0.12f),
-                contentColor = statusColor,
-            ) {
-                Text(
-                    text = formatDuration(elapsed),
-                    style = MaterialTheme.typography.labelLarge,
-                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp),
-                )
-            }
-        } else {
+        AnimatedContent(
+            targetState = statusLabel,
+            transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(300)) },
+            label = "statusLabel",
+        ) { label ->
             Text(
-                text = hint,
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
+                text = label,
+                style = MaterialTheme.typography.headlineSmall,
+                color = statusColor,
             )
+        }
+        Spacer(Modifier.height(8.dp))
+        // 槽位高度固定为计时胶囊的高度，连接状态切换时内容原地替换，
+        // 不会把下方的卡片顶下去
+        Box(
+            modifier = Modifier.height(30.dp),
+            contentAlignment = Alignment.Center,
+        ) {
+            AnimatedContent(
+                targetState = connected,
+                transitionSpec = { fadeIn(tween(300)) togetherWith fadeOut(tween(300)) },
+                label = "statusSlot",
+                contentAlignment = Alignment.Center,
+            ) { isConnected ->
+                if (isConnected) {
+                    Surface(
+                        shape = RoundedCornerShape(percent = 50),
+                        color = statusColor.copy(alpha = 0.12f),
+                        contentColor = statusColor,
+                    ) {
+                        Text(
+                            text = formatDuration(elapsed),
+                            style = MaterialTheme.typography.labelLarge,
+                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp),
+                        )
+                    }
+                } else {
+                    Text(
+                        text = hint,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textAlign = TextAlign.Center,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
         }
     }
 }
