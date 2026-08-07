@@ -44,6 +44,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import tech.xvanturing.freeproxy.R
@@ -173,48 +174,55 @@ private fun ProfileCard(
         },
         modifier = Modifier.fillMaxWidth(),
     ) {
-        Row(
+        // 窄屏（如 360dp 宽）下一行放不下 Radio + 三个操作按钮 + 地址，
+        // 改为两行：首行放选择/名称/操作，次行缩进放地址与协议徽章。
+        Column(
             modifier = Modifier.padding(start = 8.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
-            verticalAlignment = Alignment.CenterVertically,
         ) {
-            RadioButton(selected = selected, onClick = onSelect)
-            Column(modifier = Modifier.weight(1f)) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = profile.name.ifBlank { profile.host },
-                        style = MaterialTheme.typography.titleMedium,
-                    )
-                    if (selected) {
-                        Spacer(Modifier.width(8.dp))
-                        Badge { Text(stringResource(R.string.profile_in_use)) }
-                    }
-                }
-                Spacer(Modifier.height(2.dp))
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(
-                        text = "${profile.host}:${profile.port}",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = if (selected) {
-                            MaterialTheme.colorScheme.onPrimaryContainer
-                        } else {
-                            MaterialTheme.colorScheme.onSurfaceVariant
-                        },
-                    )
-                    Spacer(Modifier.width(8.dp))
-                    ProtocolBadge(profile.type)
-                }
-            }
-            IconButton(onClick = onEdit) {
-                Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.profile_edit))
-            }
-            IconButton(onClick = onDuplicate) {
-                Icon(
-                    Icons.Rounded.ContentCopy,
-                    contentDescription = stringResource(R.string.profile_duplicate),
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                RadioButton(selected = selected, onClick = onSelect)
+                Text(
+                    text = profile.name.ifBlank { profile.host },
+                    style = MaterialTheme.typography.titleMedium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
                 )
+                if (selected) {
+                    Spacer(Modifier.width(8.dp))
+                    Badge { Text(stringResource(R.string.profile_in_use)) }
+                }
+                IconButton(onClick = onEdit) {
+                    Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.profile_edit))
+                }
+                IconButton(onClick = onDuplicate) {
+                    Icon(
+                        Icons.Rounded.ContentCopy,
+                        contentDescription = stringResource(R.string.profile_duplicate),
+                    )
+                }
+                IconButton(onClick = onDelete) {
+                    Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.delete))
+                }
             }
-            IconButton(onClick = onDelete) {
-                Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.delete))
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.padding(start = 48.dp, end = 12.dp),
+            ) {
+                Text(
+                    text = "${profile.host}:${profile.port}",
+                    style = MaterialTheme.typography.bodySmall,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    color = if (selected) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    modifier = Modifier.weight(1f, fill = false),
+                )
+                Spacer(Modifier.width(8.dp))
+                ProtocolBadge(profile.type)
             }
         }
     }
