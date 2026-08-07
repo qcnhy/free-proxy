@@ -36,7 +36,6 @@ import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -62,6 +61,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import tech.xvanturing.freeproxy.R
 import tech.xvanturing.freeproxy.ui.components.AppIcon
+import tech.xvanturing.freeproxy.ui.components.FreeProxyTextField
 import tech.xvanturing.freeproxy.ui.components.ResponsiveContainer
 import tech.xvanturing.freeproxy.ui.theme.ConnectedGreen
 import tech.xvanturing.freeproxy.ui.theme.ConnectingAmber
@@ -233,7 +233,7 @@ private fun FilterBar(
     appOptions: List<String>,
 ) {
     Column(modifier = Modifier.fillMaxWidth()) {
-        OutlinedTextField(
+        FreeProxyTextField(
             value = query,
             onValueChange = onQueryChange,
             placeholder = { Text(stringResource(R.string.log_search)) },

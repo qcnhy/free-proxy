@@ -25,7 +25,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
@@ -44,6 +43,7 @@ import tech.xvanturing.freeproxy.data.model.AppInfo
 import tech.xvanturing.freeproxy.data.model.AppRoutingMode
 import tech.xvanturing.freeproxy.ui.AppsViewModel
 import tech.xvanturing.freeproxy.ui.components.AppIcon
+import tech.xvanturing.freeproxy.ui.components.FreeProxyTextField
 import tech.xvanturing.freeproxy.ui.components.ResponsiveContainer
 import tech.xvanturing.freeproxy.ui.components.SwitchRow
 
@@ -133,10 +133,10 @@ fun AppsScreen(
 
         if (selectionEnabled) {
             item {
-                OutlinedTextField(
+                FreeProxyTextField(
                     value = query,
                     onValueChange = viewModel::setQuery,
-                    label = { Text(stringResource(R.string.apps_search)) },
+                    placeholder = { Text(stringResource(R.string.apps_search)) },
                     leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                     singleLine = true,
                     modifier = Modifier

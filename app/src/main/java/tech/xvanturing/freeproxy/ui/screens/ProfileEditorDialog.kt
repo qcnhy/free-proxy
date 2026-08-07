@@ -33,7 +33,6 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -67,6 +66,7 @@ import tech.xvanturing.freeproxy.R
 import tech.xvanturing.freeproxy.data.model.DnsMode
 import tech.xvanturing.freeproxy.data.model.ProxyProfile
 import tech.xvanturing.freeproxy.data.model.ProxyType
+import tech.xvanturing.freeproxy.ui.components.FreeProxyTextField
 import tech.xvanturing.freeproxy.ui.components.isWideLayout
 import tech.xvanturing.freeproxy.ui.theme.ConnectedGreen
 import tech.xvanturing.freeproxy.vpn.proxy.ProxyTestResult
@@ -260,7 +260,7 @@ fun ProfileEditorDialog(
                     // 组与组之间拉开，组内字段贴紧，靠间距区分层级而不是靠分隔线
                     verticalArrangement = Arrangement.spacedBy(24.dp),
                 ) {
-                    OutlinedTextField(
+                    FreeProxyTextField(
                         value = name,
                         onValueChange = { name = it },
                         label = { Text(stringResource(R.string.profile_name)) },
@@ -292,7 +292,7 @@ fun ProfileEditorDialog(
                         }
 
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            OutlinedTextField(
+                            FreeProxyTextField(
                                 value = host,
                                 onValueChange = { host = it },
                                 label = { Text(stringResource(R.string.profile_host)) },
@@ -306,7 +306,7 @@ fun ProfileEditorDialog(
                                 keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                                 modifier = Modifier.weight(2f),
                             )
-                            OutlinedTextField(
+                            FreeProxyTextField(
                                 value = port,
                                 onValueChange = { input ->
                                     port = input.filter { it.isDigit() }.take(5)
@@ -354,14 +354,14 @@ fun ProfileEditorDialog(
                     }
 
                     EditorSection(stringResource(R.string.profile_auth)) {
-                        OutlinedTextField(
+                        FreeProxyTextField(
                             value = username,
                             onValueChange = { username = it },
                             label = { Text(stringResource(R.string.profile_username)) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                         )
-                        OutlinedTextField(
+                        FreeProxyTextField(
                             value = password,
                             onValueChange = { password = it },
                             label = { Text(stringResource(R.string.profile_password)) },

@@ -13,7 +13,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,6 +32,7 @@ import tech.xvanturing.freeproxy.R
 import tech.xvanturing.freeproxy.data.model.AppRoutingMode
 import tech.xvanturing.freeproxy.data.model.ThemeMode
 import tech.xvanturing.freeproxy.ui.MainViewModel
+import tech.xvanturing.freeproxy.ui.components.FreeProxyTextField
 import tech.xvanturing.freeproxy.ui.components.SectionTitle
 import tech.xvanturing.freeproxy.ui.components.SettingRow
 import tech.xvanturing.freeproxy.ui.components.SwitchRow
@@ -226,7 +226,7 @@ private fun TextInputDialog(
         onDismissRequest = onDismiss,
         title = { Text(title) },
         text = {
-            OutlinedTextField(
+            FreeProxyTextField(
                 value = text,
                 onValueChange = { text = it },
                 singleLine = true,
