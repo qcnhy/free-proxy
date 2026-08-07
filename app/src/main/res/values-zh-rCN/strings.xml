@@ -121,6 +121,8 @@
     <string name="log_export_success">日志已导出</string>
     <string name="log_export_failed">导出失败</string>
     <string name="log_no_match">没有匹配的日志</string>
+    <string name="log_filter_title">按应用筛选</string>
+    <string name="log_filter_more">更多</string>
 
     <!-- DNS 解析 -->
     <string name="profile_dns_mode">DNS 解析</string>

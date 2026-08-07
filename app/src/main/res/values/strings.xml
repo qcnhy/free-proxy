@@ -124,6 +124,8 @@
     <string name="log_export_success">Log exported</string>
     <string name="log_export_failed">Export failed</string>
     <string name="log_no_match">No matching entries</string>
+    <string name="log_filter_title">Filter by app</string>
+    <string name="log_filter_more">More</string>
 
     <!-- DNS resolution -->
     <string name="profile_dns_mode">DNS resolution</string>

@@ -4,6 +4,7 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,6 +14,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -21,8 +23,10 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteSweep
 import androidx.compose.material.icons.rounded.FileDownload
@@ -30,6 +34,7 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SwapHoriz
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
@@ -37,6 +42,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -224,6 +230,9 @@ fun LoggingScreen(contentPadding: PaddingValues) {
     }
 }
 
+/** 筛选栏横滑最多摆的应用数，多余的收进弹窗。 */
+private const val MAX_FILTER_CHIPS = 5
+
 @Composable
 private fun FilterBar(
     query: String,
@@ -232,6 +241,8 @@ private fun FilterBar(
     onAppFilterChange: (String?) -> Unit,
     appOptions: List<String>,
 ) {
+    var pickerOpen by remember { mutableStateOf(false) }
+
     Column(modifier = Modifier.fillMaxWidth()) {
         FreeProxyTextField(
             value = query,
@@ -251,7 +262,25 @@ private fun FilterBar(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
         )
         if (appOptions.isNotEmpty()) {
+            // 横滑最多摆 5 个，顺序稳定不跟随日志刷新；再多的收进弹窗
+            val chipApps = remember(appOptions) { appOptions.take(MAX_FILTER_CHIPS) }
+            // 选中的应用不在前 5 个里时，由「更多」chip 代为展示
+            val hiddenSelection = appFilter != null && appFilter !in chipApps
+            val hasMore = appOptions.size > MAX_FILTER_CHIPS
+            val rowState = rememberLazyListState()
+
+            // 从弹窗选中滑动区里的应用时，滚过去让高亮进入视野
+            LaunchedEffect(appFilter) {
+                val target = when {
+                    appFilter == null -> 0
+                    hiddenSelection -> 1 // 「更多」chip
+                    else -> (if (hasMore) 2 else 1) + chipApps.indexOf(appFilter)
+                }
+                if (target >= 0) rowState.animateScrollToItem(target)
+            }
+
             LazyRow(
+                state = rowState,
                 contentPadding = PaddingValues(horizontal = 16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.padding(bottom = 8.dp),
@@ -263,7 +292,53 @@ private fun FilterBar(
                         label = { Text(stringResource(R.string.log_filter_all)) },
                     )
                 }
-                items(appOptions, key = { it }) { packageName ->
+                // 应用一多横滑很难找，留一个弹窗入口（可搜索）
+                if (hasMore) {
+                    item {
+                        FilterChip(
+                            selected = hiddenSelection,
+                            onClick = { pickerOpen = true },
+                            label = {
+                                Text(
+                                    text = if (hiddenSelection) {
+                                        rememberAppLabel(appFilter!!)
+                                    } else {
+                                        stringResource(R.string.log_filter_more)
+                                    },
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            },
+                            leadingIcon = {
+                                if (hiddenSelection) {
+                                    AppIcon(
+                                        packageName = appFilter,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                } else {
+                                    Icon(
+                                        Icons.Rounded.Apps,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            },
+                            // 选中态下名字后面仍带「更多」图标，能认出这是弹窗入口
+                            trailingIcon = if (hiddenSelection) {
+                                {
+                                    Icon(
+                                        Icons.Rounded.Apps,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
+                            } else {
+                                null
+                            },
+                        )
+                    }
+                }
+                items(chipApps, key = { it }) { packageName ->
                     FilterChip(
                         selected = appFilter == packageName,
                         onClick = { onAppFilterChange(packageName) },
@@ -280,6 +355,133 @@ private fun FilterBar(
                     )
                 }
             }
+        }
+    }
+
+    if (pickerOpen) {
+        AppPickerDialog(
+            appOptions = appOptions,
+            selected = appFilter,
+            onSelect = {
+                onAppFilterChange(it)
+                pickerOpen = false
+            },
+            onDismiss = { pickerOpen = false },
+        )
+    }
+}
+
+@Composable
+private fun AppPickerDialog(
+    appOptions: List<String>,
+    selected: String?,
+    onSelect: (String?) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var pickerQuery by rememberSaveable { mutableStateOf("") }
+    val context = LocalContext.current
+
+    // 一次性解析全部应用名，搜索才能按名字匹配
+    val labeledApps by produceState(
+        initialValue = appOptions.map { it to it },
+        appOptions,
+    ) {
+        value = withContext(Dispatchers.IO) {
+            val pm = context.packageManager
+            appOptions.map { pkg ->
+                pkg to runCatching {
+                    pm.getApplicationLabel(pm.getApplicationInfo(pkg, 0)).toString()
+                }.getOrDefault(pkg)
+            }
+        }
+    }
+
+    val shown = remember(labeledApps, pickerQuery) {
+        labeledApps.filter { (pkg, label) ->
+            pickerQuery.isBlank() ||
+                label.contains(pickerQuery, ignoreCase = true) ||
+                pkg.contains(pickerQuery, ignoreCase = true)
+        }
+    }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.log_filter_title)) },
+        text = {
+            Column {
+                FreeProxyTextField(
+                    value = pickerQuery,
+                    onValueChange = { pickerQuery = it },
+                    placeholder = { Text(stringResource(R.string.apps_search)) },
+                    leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                    singleLine = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+                Spacer(Modifier.height(8.dp))
+                LazyColumn(modifier = Modifier.heightIn(max = 420.dp)) {
+                    item {
+                        AppPickerRow(
+                            label = stringResource(R.string.log_filter_all),
+                            packageName = null,
+                            selected = selected == null,
+                            onClick = { onSelect(null) },
+                        )
+                    }
+                    items(shown, key = { it.first }) { (pkg, label) ->
+                        AppPickerRow(
+                            label = label,
+                            packageName = pkg,
+                            selected = selected == pkg,
+                            onClick = { onSelect(pkg) },
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.cancel)) }
+        },
+    )
+}
+
+@Composable
+private fun AppPickerRow(
+    label: String,
+    packageName: String?,
+    selected: Boolean,
+    onClick: () -> Unit,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(horizontal = 4.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        if (packageName != null) {
+            AppIcon(packageName = packageName, modifier = Modifier.size(28.dp))
+        } else {
+            Icon(
+                Icons.Rounded.Apps,
+                contentDescription = null,
+                modifier = Modifier.size(28.dp),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+        }
+        Spacer(Modifier.width(12.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.bodyLarge,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f),
+        )
+        if (selected) {
+            Icon(
+                Icons.Rounded.Check,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.primary,
+            )
         }
     }
 }
