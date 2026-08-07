@@ -116,6 +116,14 @@
     <string name="log_empty">No activity yet</string>
     <string name="log_empty_hint">Connect a profile to see DNS lookups and connections here</string>
     <string name="log_scroll_to_bottom">Jump to latest</string>
+    <string name="log_search">Search logs</string>
+    <string name="log_filter_all">All apps</string>
+    <string name="log_pause">Pause recording</string>
+    <string name="log_resume">Resume recording</string>
+    <string name="log_export">Export CSV</string>
+    <string name="log_export_success">Log exported</string>
+    <string name="log_export_failed">Export failed</string>
+    <string name="log_no_match">No matching entries</string>
 
     <!-- DNS resolution -->
     <string name="profile_dns_mode">DNS resolution</string>

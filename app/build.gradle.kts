@@ -44,6 +44,10 @@ android {
     }
 
     buildTypes {
+        debug {
+            // 本地 debug 也用发布签名，避免覆盖安装时签名冲突
+            signingConfigs.findByName("release")?.let { signingConfig = it }
+        }
         release {
             // 不把构建时的 git commit 写进 APK：它取决于构建时机而非源码内容，
             // 一旦在打 tag 之前构建就会与 F-Droid 从 tag 构建的结果不一致。

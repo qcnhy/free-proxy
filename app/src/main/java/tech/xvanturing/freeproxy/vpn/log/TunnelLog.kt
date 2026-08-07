@@ -3,6 +3,9 @@ package tech.xvanturing.freeproxy.vpn.log
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 
 enum class LogKind {
     SERVICE,
@@ -45,6 +48,14 @@ object TunnelLog {
     private val _entries = MutableStateFlow<List<LogEntry>>(emptyList())
     val entries: StateFlow<List<LogEntry>> = _entries.asStateFlow()
 
+    private val _paused = MutableStateFlow(false)
+    val paused: StateFlow<Boolean> = _paused.asStateFlow()
+
+    /** 暂停后新日志直接丢弃，缓冲里的历史保留。 */
+    fun setPaused(value: Boolean) {
+        _paused.value = value
+    }
+
     fun service(title: String, level: LogLevel = LogLevel.NOTICE) {
         append(LogKind.SERVICE, title, null, null, level)
     }
@@ -62,6 +73,27 @@ object TunnelLog {
         _entries.value = emptyList()
     }
 
+    /** 导出为 CSV，所有字段统一加引号并转义内部引号。 */
+    fun toCsv(entries: List<LogEntry>): String {
+        val formatter = SimpleDateFormat("yyyy-MM-dd HH:mm:ss.SSS", Locale.US)
+        val sb = StringBuilder("timestamp,kind,package,title,status,level\n")
+        entries.forEach { entry ->
+            sb.appendCsvField(formatter.format(Date(entry.timestampMillis)))
+            sb.appendCsvField(entry.kind.name)
+            sb.appendCsvField(entry.packageName ?: "")
+            sb.appendCsvField(entry.title)
+            sb.appendCsvField(entry.status ?: "")
+            sb.append(csvField(entry.level.name)).append('\n')
+        }
+        return sb.toString()
+    }
+
+    private fun StringBuilder.appendCsvField(value: String): StringBuilder =
+        append(csvField(value)).append(',')
+
+    private fun csvField(value: String): String =
+        "\"" + value.replace("\"", "\"\"") + "\""
+
     private fun append(
         kind: LogKind,
         title: String,
@@ -69,6 +101,7 @@ object TunnelLog {
         packageName: String?,
         level: LogLevel,
     ) {
+        if (_paused.value) return
         val snapshot = synchronized(lock) {
             buffer.addLast(
                 LogEntry(

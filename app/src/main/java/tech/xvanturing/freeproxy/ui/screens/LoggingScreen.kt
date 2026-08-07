@@ -1,5 +1,8 @@
 package tech.xvanturing.freeproxy.ui.screens
 
+import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -14,32 +17,46 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowDownward
 import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.FileDownload
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -54,7 +71,9 @@ import tech.xvanturing.freeproxy.vpn.log.LogEntry
 import tech.xvanturing.freeproxy.vpn.log.LogKind
 import tech.xvanturing.freeproxy.vpn.log.LogLevel
 import tech.xvanturing.freeproxy.vpn.log.TunnelLog
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -63,9 +82,26 @@ import java.util.Locale
 @Composable
 fun LoggingScreen(contentPadding: PaddingValues) {
     val entries by TunnelLog.entries.collectAsStateWithLifecycle()
+    val paused by TunnelLog.paused.collectAsStateWithLifecycle()
     val vpnState by VpnStateHolder.state.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
+    val context = LocalContext.current
+
+    var query by rememberSaveable { mutableStateOf("") }
+    var appFilter by rememberSaveable { mutableStateOf<String?>(null) }
+
+    val filteredEntries = remember(entries, query, appFilter) {
+        entries.filter { entry ->
+            (appFilter == null || entry.packageName == appFilter) &&
+                (
+                    query.isBlank() ||
+                        entry.title.contains(query, ignoreCase = true) ||
+                        entry.status?.contains(query, ignoreCase = true) == true ||
+                        entry.packageName?.contains(query, ignoreCase = true) == true
+                    )
+        }
+    }
 
     // 只有当用户本来就停在底部时才自动跟随，否则会把正在往回翻的人拽走
     val isPinnedToBottom by remember {
@@ -76,9 +112,27 @@ fun LoggingScreen(contentPadding: PaddingValues) {
         }
     }
 
-    LaunchedEffect(entries.size) {
-        if (entries.isNotEmpty() && isPinnedToBottom) {
-            listState.animateScrollToItem(entries.lastIndex)
+    LaunchedEffect(filteredEntries.size) {
+        if (filteredEntries.isNotEmpty() && isPinnedToBottom) {
+            listState.animateScrollToItem(filteredEntries.lastIndex)
+        }
+    }
+
+    // SAF 让用户自己挑保存位置，不需要任何存储权限
+    val exportLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.CreateDocument("text/csv"),
+    ) { uri ->
+        if (uri != null) {
+            val success = runCatching {
+                context.contentResolver.openOutputStream(uri)?.use { out ->
+                    out.write(TunnelLog.toCsv(filteredEntries).toByteArray(Charsets.UTF_8))
+                } ?: error("cannot open output stream")
+            }.isSuccess
+            Toast.makeText(
+                context,
+                if (success) R.string.log_export_success else R.string.log_export_failed,
+                Toast.LENGTH_SHORT,
+            ).show()
         }
     }
 
@@ -87,6 +141,30 @@ fun LoggingScreen(contentPadding: PaddingValues) {
         TopAppBar(
             title = { Text(stringResource(R.string.log_title)) },
             actions = {
+                IconButton(onClick = { TunnelLog.setPaused(!paused) }) {
+                    Icon(
+                        if (paused) Icons.Rounded.PlayArrow else Icons.Rounded.Pause,
+                        contentDescription = stringResource(
+                            if (paused) R.string.log_resume else R.string.log_pause,
+                        ),
+                        tint = if (paused) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        },
+                    )
+                }
+                IconButton(
+                    onClick = {
+                        val stamp = SimpleDateFormat("yyyyMMdd-HHmmss", Locale.US).format(Date())
+                        exportLauncher.launch("freeproxy-log-$stamp.csv")
+                    },
+                ) {
+                    Icon(
+                        Icons.Rounded.FileDownload,
+                        contentDescription = stringResource(R.string.log_export),
+                    )
+                }
                 IconButton(onClick = TunnelLog::clear) {
                     Icon(
                         Icons.Rounded.DeleteSweep,
@@ -96,31 +174,39 @@ fun LoggingScreen(contentPadding: PaddingValues) {
             },
         )
 
+        FilterBar(
+            query = query,
+            onQueryChange = { query = it },
+            appFilter = appFilter,
+            onAppFilterChange = { appFilter = it },
+            appOptions = remember(entries) { entries.mapNotNull { it.packageName }.distinct() },
+        )
+
         ThroughputBar(
             downloadBytesPerSecond = vpnState.downloadBytesPerSecond,
             uploadBytesPerSecond = vpnState.uploadBytesPerSecond,
         )
 
         Box(modifier = Modifier.fillMaxSize()) {
-            if (entries.isEmpty()) {
-                EmptyLog(bottomPadding = contentPadding.calculateBottomPadding())
-            } else {
-                LazyColumn(
+            when {
+                filteredEntries.isNotEmpty() -> LazyColumn(
                     state = listState,
                     modifier = Modifier.fillMaxSize(),
                     contentPadding = PaddingValues(
                         bottom = contentPadding.calculateBottomPadding() + 16.dp,
                     ),
                 ) {
-                    items(entries, key = { it.id }) { entry -> LogRow(entry) }
+                    items(filteredEntries, key = { it.id }) { entry -> LogRow(entry) }
                 }
+                entries.isEmpty() -> EmptyLog(bottomPadding = contentPadding.calculateBottomPadding())
+                else -> NoMatch(bottomPadding = contentPadding.calculateBottomPadding())
             }
 
             // 往回翻看历史时才出现，避免挡住最新的日志
-            if (!isPinnedToBottom && entries.isNotEmpty()) {
+            if (!isPinnedToBottom && filteredEntries.isNotEmpty()) {
                 FloatingActionButton(
                     onClick = {
-                        scope.launch { listState.animateScrollToItem(entries.lastIndex) }
+                        scope.launch { listState.animateScrollToItem(filteredEntries.lastIndex) }
                     },
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
@@ -136,6 +222,81 @@ fun LoggingScreen(contentPadding: PaddingValues) {
         }
     }
     }
+}
+
+@Composable
+private fun FilterBar(
+    query: String,
+    onQueryChange: (String) -> Unit,
+    appFilter: String?,
+    onAppFilterChange: (String?) -> Unit,
+    appOptions: List<String>,
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        OutlinedTextField(
+            value = query,
+            onValueChange = onQueryChange,
+            placeholder = { Text(stringResource(R.string.log_search)) },
+            leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+            trailingIcon = {
+                if (query.isNotEmpty()) {
+                    IconButton(onClick = { onQueryChange("") }) {
+                        Icon(Icons.Rounded.Close, contentDescription = null)
+                    }
+                }
+            },
+            singleLine = true,
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 8.dp),
+        )
+        if (appOptions.isNotEmpty()) {
+            LazyRow(
+                contentPadding = PaddingValues(horizontal = 16.dp),
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier.padding(bottom = 8.dp),
+            ) {
+                item {
+                    FilterChip(
+                        selected = appFilter == null,
+                        onClick = { onAppFilterChange(null) },
+                        label = { Text(stringResource(R.string.log_filter_all)) },
+                    )
+                }
+                items(appOptions, key = { it }) { packageName ->
+                    FilterChip(
+                        selected = appFilter == packageName,
+                        onClick = { onAppFilterChange(packageName) },
+                        label = {
+                            Text(
+                                text = rememberAppLabel(packageName),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        },
+                        leadingIcon = {
+                            AppIcon(packageName = packageName, modifier = Modifier.size(18.dp))
+                        },
+                    )
+                }
+            }
+        }
+    }
+}
+
+/** 包名转应用名，失败时退回包名本身。 */
+@Composable
+private fun rememberAppLabel(packageName: String): String {
+    val context = LocalContext.current
+    val label by produceState(initialValue = packageName, packageName) {
+        value = withContext(Dispatchers.IO) {
+            runCatching {
+                val pm = context.packageManager
+                pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)).toString()
+            }.getOrDefault(packageName)
+        }
+    }
+    return label
 }
 
 @Composable
@@ -258,6 +419,24 @@ private fun EmptyLog(bottomPadding: Dp) {
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
+        )
+    }
+}
+
+@Composable
+private fun NoMatch(bottomPadding: Dp) {
+    Column(
+        modifier = Modifier
+            .fillMaxSize()
+            .padding(horizontal = 32.dp, vertical = 48.dp)
+            .padding(bottom = bottomPadding),
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center,
+    ) {
+        Text(
+            text = stringResource(R.string.log_no_match),
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
     }
 }
