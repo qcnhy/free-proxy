@@ -46,6 +46,16 @@ object DnsMessage {
         return DnsQuestion(name, data.u16(afterName))
     }
 
+    /** 问题段的结束位置（QCLASS 之后）；伪造应答时在此截断并续写 Answer。 */
+    internal fun questionEnd(data: ByteArray, offset: Int, length: Int): Int? {
+        if (length < HEADER_SIZE + 5) return null
+        val end = offset + length
+        if (data.u16(offset + 4) < 1) return null
+        val (_, afterName) = readName(data, offset + HEADER_SIZE, offset, end) ?: return null
+        val afterQuestion = afterName + 4 // QTYPE + QCLASS
+        return if (afterQuestion <= end) afterQuestion else null
+    }
+
     /** 读取应答里的全部 A 记录，返回 域名 → IPv4 的配对。 */
     fun readAnswers(data: ByteArray, offset: Int, length: Int): List<Pair<String, Int>> {
         if (length < HEADER_SIZE) return emptyList()

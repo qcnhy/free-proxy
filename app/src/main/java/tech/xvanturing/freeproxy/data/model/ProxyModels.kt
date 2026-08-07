@@ -81,6 +81,14 @@ data class AppSettings(
     val routingMode: AppRoutingMode = AppRoutingMode.ALL,
     /** 参与分应用规则的包名集合，含义随 [routingMode] 变化。 */
     val selectedApps: Set<String> = emptySet(),
+    /** DNS 拦截总开关：命中规则的查询直接由隧道伪造应答，不再转发。 */
+    val dnsBlockEnabled: Boolean = false,
+    /** 这些应用的全部 DNS 查询都被拦截（包名集合）。 */
+    val dnsBlockApps: Set<String> = emptySet(),
+    /** 域名拦截名单：example.com 含其子域，*.example.com 仅子域。 */
+    val dnsBlockDomains: Set<String> = emptySet(),
+    /** 伪造应答返回的 IPv4 地址。 */
+    val dnsBlockResponseIp: String = "127.0.0.1",
 )
 
 /** 应用列表条目（运行时从 PackageManager 读取，不做持久化）。 */

@@ -136,6 +136,32 @@
     <string name="profile_test_running">测试中…</string>
     <string name="profile_test_success">代理可用（%1$d 毫秒）</string>
 
+    <!-- DNS 拦截 -->
+    <string name="settings_dns_block">DNS 拦截</string>
+    <string name="dns_block_title">DNS 拦截</string>
+    <string name="dns_block_enable">拦截 DNS 查询</string>
+    <string name="dns_block_enable_desc">命中规则的查询直接在本机作答，不再转发</string>
+    <string name="dns_block_response_ip">应答 IP</string>
+    <string name="dns_block_response_ip_desc">命中规则的 A 查询将返回这个地址</string>
+    <string name="dns_block_invalid_ip">请输入合法的 IPv4 地址</string>
+    <string name="dns_block_apps">应用</string>
+    <string name="dns_block_apps_desc">选中应用的全部 DNS 查询都会被拦截</string>
+    <plurals name="dns_block_apps_selected">
+        <item quantity="other">已选 %1$d 个</item>
+    </plurals>
+    <string name="dns_block_apps_only_selected">仅显示已选</string>
+    <string name="dns_block_domains">域名</string>
+    <string name="dns_block_domains_hint">example.com 包含其子域；*.example.com 仅匹配子域</string>
+    <string name="dns_block_domain_add">添加域名</string>
+    <string name="dns_block_domain_input">example.com 或 *.example.com</string>
+    <string name="dns_block_domain_empty">还没有域名规则</string>
+    <string name="dns_block_import">从文件导入</string>
+    <string name="dns_block_import_success">已导入 %1$d 个域名</string>
+    <string name="dns_block_import_failed">导入失败</string>
+    <string name="dns_block_restart_hint">重新连接后生效</string>
+    <string name="dns_block_on">已开启</string>
+    <string name="dns_block_off">已关闭</string>
+
     <!-- 断网自动停止 -->
     <string name="settings_stop_on_loss">断网自动停止</string>
     <string name="settings_stop_on_loss_desc">底层网络断开时自动停止隧道</string>

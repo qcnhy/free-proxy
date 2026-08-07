@@ -139,6 +139,33 @@
     <string name="profile_test_running">Testing…</string>
     <string name="profile_test_success">Proxy reachable (%1$d ms)</string>
 
+    <!-- DNS blocking -->
+    <string name="settings_dns_block">DNS blocking</string>
+    <string name="dns_block_title">DNS blocking</string>
+    <string name="dns_block_enable">Block DNS queries</string>
+    <string name="dns_block_enable_desc">Answer matching queries locally instead of forwarding them</string>
+    <string name="dns_block_response_ip">Response IP</string>
+    <string name="dns_block_response_ip_desc">A queries matching a rule are answered with this address</string>
+    <string name="dns_block_invalid_ip">Enter a valid IPv4 address</string>
+    <string name="dns_block_apps">Apps</string>
+    <string name="dns_block_apps_desc">Every DNS query from selected apps is blocked</string>
+    <plurals name="dns_block_apps_selected">
+        <item quantity="one">%1$d selected</item>
+        <item quantity="other">%1$d selected</item>
+    </plurals>
+    <string name="dns_block_apps_only_selected">Selected only</string>
+    <string name="dns_block_domains">Domains</string>
+    <string name="dns_block_domains_hint">example.com covers its subdomains; *.example.com matches subdomains only</string>
+    <string name="dns_block_domain_add">Add domain</string>
+    <string name="dns_block_domain_input">example.com or *.example.com</string>
+    <string name="dns_block_domain_empty">No domain rules yet</string>
+    <string name="dns_block_import">Import from file</string>
+    <string name="dns_block_import_success">Imported %1$d domains</string>
+    <string name="dns_block_import_failed">Import failed</string>
+    <string name="dns_block_restart_hint">Changes apply after reconnecting</string>
+    <string name="dns_block_on">On</string>
+    <string name="dns_block_off">Off</string>
+
     <!-- Auto stop -->
     <string name="settings_stop_on_loss">Stop automatically</string>
     <string name="settings_stop_on_loss_desc">Stop the tunnel when the underlying network is lost</string>

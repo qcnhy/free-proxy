@@ -43,6 +43,7 @@ import androidx.navigation.compose.rememberNavController
 import tech.xvanturing.freeproxy.R
 import tech.xvanturing.freeproxy.ui.components.isWideLayout
 import tech.xvanturing.freeproxy.ui.screens.AppsScreen
+import tech.xvanturing.freeproxy.ui.screens.DnsBlockScreen
 import tech.xvanturing.freeproxy.ui.screens.HomeScreen
 import tech.xvanturing.freeproxy.ui.screens.LoggingScreen
 import tech.xvanturing.freeproxy.ui.screens.ProfilesScreen
@@ -63,6 +64,9 @@ private enum class Destination(
 
 /** 分应用代理是低频配置，做成设置里的二级页面而不占用底部导航。 */
 private const val ROUTE_PER_APP = "per-app"
+
+/** DNS 拦截同理：拦截规则、应用名单都放在二级页面。 */
+private const val ROUTE_DNS_BLOCK = "dns-blocking"
 
 @Composable
 fun FreeProxyRoot(viewModel: MainViewModel) {
@@ -183,10 +187,20 @@ fun FreeProxyRoot(viewModel: MainViewModel) {
                         onOpenPerAppProxy = {
                             navController.navigate(ROUTE_PER_APP) { launchSingleTop = true }
                         },
+                        onOpenDnsBlock = {
+                            navController.navigate(ROUTE_DNS_BLOCK) { launchSingleTop = true }
+                        },
                     )
                 }
                 composable(ROUTE_PER_APP) {
                     AppsScreen(
+                        contentPadding = padding,
+                        onBack = { navController.popBackStack() },
+                    )
+                }
+                composable(ROUTE_DNS_BLOCK) {
+                    DnsBlockScreen(
+                        viewModel = viewModel,
                         contentPadding = padding,
                         onBack = { navController.popBackStack() },
                     )

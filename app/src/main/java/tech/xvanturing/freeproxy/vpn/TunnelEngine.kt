@@ -4,6 +4,7 @@ import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.util.Log
 import tech.xvanturing.freeproxy.data.model.ProxyProfile
+import tech.xvanturing.freeproxy.vpn.dns.DnsBlocker
 import tech.xvanturing.freeproxy.vpn.net.Ipv4Header
 import tech.xvanturing.freeproxy.vpn.net.PROTO_TCP
 import tech.xvanturing.freeproxy.vpn.net.PROTO_UDP
@@ -42,6 +43,7 @@ class TunnelEngine(
     private val mtu: Int,
     private val protector: SocketProtector,
     private val appResolver: AppResolver?,
+    private val dnsBlocker: DnsBlocker?,
 ) : TunWriter {
 
     private val running = AtomicBoolean(false)
@@ -170,6 +172,7 @@ class TunnelEngine(
                 protector = protector,
                 tun = this,
                 appResolver = appResolver,
+                dnsBlocker = dnsBlocker,
                 onFinished = { udpSessions.remove(it) },
             )
             udpSessions.putIfAbsent(key, created) ?: created

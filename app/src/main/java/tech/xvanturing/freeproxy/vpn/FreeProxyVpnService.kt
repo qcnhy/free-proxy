@@ -23,6 +23,7 @@ import tech.xvanturing.freeproxy.data.model.AppRoutingMode
 import tech.xvanturing.freeproxy.data.model.AppSettings
 import tech.xvanturing.freeproxy.data.model.ProxyProfile
 import tech.xvanturing.freeproxy.ui.MainActivity
+import tech.xvanturing.freeproxy.vpn.dns.DnsBlocker
 import tech.xvanturing.freeproxy.vpn.log.LogLevel
 import tech.xvanturing.freeproxy.vpn.log.TunnelLog
 import tech.xvanturing.freeproxy.vpn.net.RouteCalculator
@@ -130,6 +131,7 @@ class FreeProxyVpnService : VpnService() {
                 mtu = settings.mtu,
                 protector = protector,
                 appResolver = AppResolver(this@FreeProxyVpnService),
+                dnsBlocker = DnsBlocker.fromSettings(settings),
             ).also { it.start() }
 
             VpnStateHolder.onConnected(SystemClock.elapsedRealtime())

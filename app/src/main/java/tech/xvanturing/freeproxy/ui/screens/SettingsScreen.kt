@@ -44,6 +44,7 @@ fun SettingsScreen(
     viewModel: MainViewModel,
     contentPadding: PaddingValues,
     onOpenPerAppProxy: () -> Unit,
+    onOpenDnsBlock: () -> Unit,
 ) {
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -94,6 +95,13 @@ fun SettingsScreen(
             title = stringResource(R.string.settings_per_app),
             subtitle = stringResource(settings.routingMode.summaryRes),
             onClick = onOpenPerAppProxy,
+        )
+        SettingRow(
+            title = stringResource(R.string.settings_dns_block),
+            subtitle = stringResource(
+                if (settings.dnsBlockEnabled) R.string.dns_block_on else R.string.dns_block_off,
+            ),
+            onClick = onOpenDnsBlock,
         )
         SettingRow(
             title = stringResource(R.string.settings_dns),

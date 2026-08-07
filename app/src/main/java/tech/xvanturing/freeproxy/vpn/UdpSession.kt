@@ -6,8 +6,10 @@ import android.util.Log
 import tech.xvanturing.freeproxy.data.model.DnsMode
 import tech.xvanturing.freeproxy.data.model.ProxyProfile
 import tech.xvanturing.freeproxy.data.model.ProxyType
+import tech.xvanturing.freeproxy.vpn.dns.DnsBlocker
 import tech.xvanturing.freeproxy.vpn.log.TunnelLog
 import tech.xvanturing.freeproxy.vpn.net.DnsMessage
+import tech.xvanturing.freeproxy.vpn.net.DnsResponse
 import tech.xvanturing.freeproxy.vpn.net.HostRegistry
 import tech.xvanturing.freeproxy.vpn.net.PacketBuilder
 import tech.xvanturing.freeproxy.vpn.net.SessionKey
@@ -45,6 +47,7 @@ class UdpSession(
     private val protector: SocketProtector,
     private val tun: TunWriter,
     private val appResolver: AppResolver?,
+    private val dnsBlocker: DnsBlocker?,
     private val onFinished: (SessionKey) -> Unit,
 ) {
 
@@ -73,7 +76,10 @@ class UdpSession(
     /** 转发一个从 TUN 收到的 UDP 载荷。 */
     fun send(payload: ByteArray) {
         lastActivity = SystemClock.elapsedRealtime()
-        if (isDns) logDnsQuery(payload)
+        if (isDns) {
+            logDnsQuery(payload)
+            if (dnsBlocker != null && tryBlockDns(payload)) return
+        }
         when {
             // 直连解析优先判断：这条路径完全不碰代理
             isDns && profile.dnsMode == DnsMode.DIRECT -> sendDnsDirect(payload)
@@ -258,6 +264,24 @@ class UdpSession(
     }
 
     // ------------------------------------------------------------ 日志
+
+    /**
+     * 命中拦截规则的查询不再转发，直接伪造一个应答回给应用。
+     *
+     * @return true 表示已拦截并作答，本次会话到此结束。
+     */
+    private fun tryBlockDns(payload: ByteArray): Boolean {
+        val blocker = dnsBlocker ?: return false
+        val question = DnsMessage.readQuestion(payload, 0, payload.size) ?: return false
+        val packageName = resolvePackage()
+        val ip = blocker.resolve(question, packageName) ?: return false
+        val response = DnsResponse.buildBlockedResponse(payload, payload.size, ip) ?: return false
+        writeBackToTun(response, 0, response.size)
+        val rule = if (blocker.isAppBlocked(packageName)) "应用" else "域名"
+        TunnelLog.dns("DNS ${question.typeName} ${question.name} → $ip（按$rule 拦截）", packageName)
+        finish()
+        return true
+    }
 
     private fun logDnsQuery(payload: ByteArray) {
         val question = DnsMessage.readQuestion(payload, 0, payload.size) ?: return

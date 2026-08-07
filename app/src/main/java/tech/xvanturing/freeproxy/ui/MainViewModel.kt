@@ -66,15 +66,43 @@ class MainViewModel(private val repository: ProxyRepository) : ViewModel() {
 
     fun setStopOnNetworkLoss(enabled: Boolean) = update { it.copy(stopOnNetworkLoss = enabled) }
 
+    fun setDnsBlockEnabled(enabled: Boolean) = update { it.copy(dnsBlockEnabled = enabled) }
+
+    fun setDnsBlockResponseIp(value: String) = update { it.copy(dnsBlockResponseIp = value) }
+
+    fun toggleDnsBlockApp(packageName: String) = update { current ->
+        val updated = current.dnsBlockApps.toMutableSet()
+        if (!updated.add(packageName)) updated.remove(packageName)
+        current.copy(dnsBlockApps = updated)
+    }
+
+    /** 添加域名规则；导入与手动添加共用，重复项由集合语义自动去掉。 */
+    fun addDnsBlockDomains(domains: Collection<String>) = update { current ->
+        val normalized = domains.mapNotNull { normalizeDomain(it) }
+        current.copy(dnsBlockDomains = current.dnsBlockDomains + normalized)
+    }
+
+    fun removeDnsBlockDomain(domain: String) = update { current ->
+        current.copy(dnsBlockDomains = current.dnsBlockDomains - domain)
+    }
+
     fun resetSettings() = update {
-        // 外观偏好属于个人习惯，重置网络参数时不要一并抹掉
+        // 外观偏好与拦截名单属于个人积累，重置网络参数时不要一并抹掉
         AppSettings(
             themeMode = it.themeMode,
             dynamicColor = it.dynamicColor,
             routingMode = it.routingMode,
             selectedApps = it.selectedApps,
+            dnsBlockEnabled = it.dnsBlockEnabled,
+            dnsBlockApps = it.dnsBlockApps,
+            dnsBlockDomains = it.dnsBlockDomains,
+            dnsBlockResponseIp = it.dnsBlockResponseIp,
         )
     }
+
+    /** 与 [tech.xvanturing.freeproxy.vpn.dns.DnsBlocker] 的规范化保持一致：小写、去根点。 */
+    private fun normalizeDomain(raw: String): String? =
+        raw.trim().lowercase().removeSuffix(".").ifEmpty { null }
 
     private fun update(transform: (AppSettings) -> AppSettings) {
         viewModelScope.launch { repository.updateSettings(transform) }
