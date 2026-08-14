@@ -14,11 +14,13 @@ import android.os.Build
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.util.Log
+import android.widget.Toast
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
 import androidx.core.content.getSystemService
 import tech.xvanturing.freeproxy.AppContainer
+import tech.xvanturing.freeproxy.R
 import tech.xvanturing.freeproxy.data.model.AppRoutingMode
 import tech.xvanturing.freeproxy.data.model.AppSettings
 import tech.xvanturing.freeproxy.data.model.ProxyProfile
@@ -34,8 +36,11 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.net.DatagramSocket
 import java.net.InetAddress
@@ -56,6 +61,9 @@ class FreeProxyVpnService : VpnService() {
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private val underlyingNetworks = mutableSetOf<Network>()
 
+    /** 串行化隧道的搭建与拆除，快速连续切换配置时不会交错。 */
+    private val tunnelMutex = Mutex()
+
     /**
      * 委托给 [VpnService.protect]。
      * 用组合而不是让本类直接实现接口，避免与父类同名方法产生签名歧义。
@@ -73,6 +81,12 @@ class FreeProxyVpnService : VpnService() {
             ACTION_STOP -> {
                 stopTunnel()
                 return START_NOT_STICKY
+            }
+            ACTION_SWITCH -> {
+                intent.getStringExtra(EXTRA_PROFILE_ID)?.let {
+                    Log.i(TAG, "收到切换请求：$it（当前状态 ${VpnStateHolder.state.value.status}）")
+                    switchTunnel(it)
+                }
             }
             // intent 为 null 表示服务被系统重建，按上次配置重连
             else -> startTunnel()
@@ -94,55 +108,119 @@ class FreeProxyVpnService : VpnService() {
     // ------------------------------------------------------------ 启停
 
     private fun startTunnel() {
-        if (engine != null) return
         serviceScope.launch {
-            val (profile, settings) = AppContainer.proxyRepository.snapshot()
-            if (profile == null || profile.host.isBlank()) {
-                failWith("未选择可用的代理配置")
-                return@launch
+            tunnelMutex.withLock {
+                if (engine != null) return@withLock
+                startTunnelLocked()
             }
+        }
+    }
 
-            VpnStateHolder.onConnecting(profile.id, profile.name)
-            TunnelLog.service("SERVICE_STARTED")
-            enterForeground()
+    /** 调用方必须持有 [tunnelMutex]。 */
+    private suspend fun startTunnelLocked() {
+        val (profile, settings) = AppContainer.proxyRepository.snapshot()
+        if (profile == null || profile.host.isBlank()) {
+            failWith("未选择可用的代理配置")
+            return
+        }
 
-            // 关键：必须在 establish() 之前解析代理服务器域名。
-            // 隧道一旦建立，DNS 查询就会被路由进隧道，而隧道又依赖这次解析，形成死锁。
-            val proxyAddress = try {
-                withContext(Dispatchers.IO) {
-                    InetSocketAddress(InetAddress.getByName(profile.host), profile.port)
+        VpnStateHolder.onConnecting(profile.id, profile.name)
+        TunnelLog.service("SERVICE_STARTED")
+        enterForeground()
+
+        // 关键：必须在 establish() 之前解析代理服务器域名。
+        // 隧道一旦建立，DNS 查询就会被路由进隧道，而隧道又依赖这次解析，形成死锁。
+        val proxyAddress = try {
+            withContext(Dispatchers.IO) {
+                InetSocketAddress(InetAddress.getByName(profile.host), profile.port)
+            }
+        } catch (e: Exception) {
+            failWith("无法解析代理服务器地址：${profile.host}")
+            return
+        }
+
+        val tunInterface = try {
+            buildTunInterface(profile, settings)
+        } catch (e: Exception) {
+            failWith("建立 VPN 接口失败：${e.message}")
+            return
+        }
+
+        engine = TunnelEngine(
+            tunInterface = tunInterface,
+            profile = profile,
+            proxyAddress = proxyAddress,
+            mtu = settings.mtu,
+            protector = protector,
+            appResolver = AppResolver(this@FreeProxyVpnService),
+            dnsBlocker = DnsBlocker.fromSettings(settings),
+        ).also { it.start() }
+
+        VpnStateHolder.onConnected(SystemClock.elapsedRealtime())
+        TunnelLog.service("PROXY_READY", LogLevel.SUCCESS)
+        startNotificationUpdates()
+        if (settings.stopOnNetworkLoss) watchUnderlyingNetwork()
+        Log.i(TAG, "隧道已建立：${profile.summary}")
+    }
+
+    /**
+     * 激活状态下热切换到另一个配置：拆掉旧隧道后用新配置原地重建。
+     *
+     * 不经过 stopForeground / stopSelf，通知栏保持前台不闪烁；
+     * [startTunnelLocked] 里的 onConnecting 会直接把状态切到新配置的 CONNECTING。
+     */
+    private fun switchTunnel(profileId: String) {
+        serviceScope.launch {
+            tunnelMutex.withLock {
+                // 未在运行（或刚被停掉）时忽略切换请求，避免把 VPN 拉起来
+                if (engine == null && !VpnStateHolder.state.value.isActive) {
+                    Log.i(TAG, "服务未在运行，忽略切换请求")
+                    return@withLock
                 }
-            } catch (e: Exception) {
-                failWith("无法解析代理服务器地址：${profile.host}")
-                return@launch
+
+                // 调用方保证写入落盘后才发切换请求；这里再核一遍，读到的仍是旧配置
+                // （例如连点时被更新的请求覆盖）就放弃，避免把隧道重建回原来的配置
+                val target = AppContainer.proxyRepository.activeProfile.first()
+                if (target?.id != profileId) {
+                    Log.w(TAG, "切换目标已过期（期望 $profileId，当前 ${target?.id}），取消切换")
+                    return@withLock
+                }
+
+                TunnelLog.service("SWITCH_PROFILE: ${target.name}")
+                teardownEngine()
+                startTunnelLocked()
+
+                // startTunnelLocked 失败会走 failWith，此时 engine 为空，不弹提示
+                if (engine != null) {
+                    val label = target.name.ifBlank { target.host }
+                    withContext(Dispatchers.Main) {
+                        Toast.makeText(
+                            this@FreeProxyVpnService,
+                            getString(R.string.profile_switched_toast, label),
+                            Toast.LENGTH_SHORT,
+                        ).show()
+                    }
+                }
             }
-
-            val tunInterface = try {
-                buildTunInterface(profile, settings)
-            } catch (e: Exception) {
-                failWith("建立 VPN 接口失败：${e.message}")
-                return@launch
-            }
-
-            engine = TunnelEngine(
-                tunInterface = tunInterface,
-                profile = profile,
-                proxyAddress = proxyAddress,
-                mtu = settings.mtu,
-                protector = protector,
-                appResolver = AppResolver(this@FreeProxyVpnService),
-                dnsBlocker = DnsBlocker.fromSettings(settings),
-            ).also { it.start() }
-
-            VpnStateHolder.onConnected(SystemClock.elapsedRealtime())
-            TunnelLog.service("PROXY_READY", LogLevel.SUCCESS)
-            startNotificationUpdates()
-            if (settings.stopOnNetworkLoss) watchUnderlyingNetwork()
-            Log.i(TAG, "隧道已建立：${profile.summary}")
         }
     }
 
     private fun stopTunnel() {
+        teardownEngine()
+        if (VpnStateHolder.state.value.status != VpnStatus.ERROR) {
+            VpnStateHolder.onDisconnected()
+        }
+        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
+        stopSelf()
+    }
+
+    /**
+     * 停掉引擎及其附属任务，但不动前台状态、不 stopSelf。
+     *
+     * 保持同步：onRevoke / onDestroy 在主线程直接走 stopTunnel，
+     * 而 onDestroy 随后会取消 serviceScope，异步拆除可能根本得不到执行。
+     */
+    private fun teardownEngine() {
         notificationJob?.cancel()
         notificationJob = null
         stopWatchingNetwork()
@@ -150,11 +228,6 @@ class FreeProxyVpnService : VpnService() {
         engine?.stop()
         engine = null
         if (wasRunning) TunnelLog.service("SERVICE_STOPPED")
-        if (VpnStateHolder.state.value.status != VpnStatus.ERROR) {
-            VpnStateHolder.onDisconnected()
-        }
-        ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
-        stopSelf()
     }
 
     private fun failWith(message: String) {
@@ -326,6 +399,8 @@ class FreeProxyVpnService : VpnService() {
 
         const val ACTION_START = "tech.xvanturing.freeproxy.action.START"
         const val ACTION_STOP = "tech.xvanturing.freeproxy.action.STOP"
+        const val ACTION_SWITCH = "tech.xvanturing.freeproxy.action.SWITCH"
+        const val EXTRA_PROFILE_ID = "tech.xvanturing.freeproxy.extra.PROFILE_ID"
 
         /** 隧道内的私有地址，选一个不常见的网段以免和本地网络撞车。 */
         private const val TUN_ADDRESS = "10.215.173.1"
@@ -342,6 +417,14 @@ class FreeProxyVpnService : VpnService() {
         fun stop(context: Context) {
             val intent = Intent(context, FreeProxyVpnService::class.java).setAction(ACTION_STOP)
             context.startService(intent)
+        }
+
+        /** 服务激活时请求热切换到 [profileId]；服务未运行时该请求会被忽略。 */
+        fun switchProfile(context: Context, profileId: String) {
+            val intent = Intent(context, FreeProxyVpnService::class.java)
+                .setAction(ACTION_SWITCH)
+                .putExtra(EXTRA_PROFILE_ID, profileId)
+            ContextCompat.startForegroundService(context, intent)
         }
     }
 }

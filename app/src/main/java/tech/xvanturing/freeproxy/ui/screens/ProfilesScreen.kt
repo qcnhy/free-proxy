@@ -41,6 +41,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextAlign
@@ -52,6 +53,7 @@ import tech.xvanturing.freeproxy.data.model.ProxyProfile
 import tech.xvanturing.freeproxy.data.model.ProxyType
 import tech.xvanturing.freeproxy.ui.MainViewModel
 import tech.xvanturing.freeproxy.ui.components.ResponsiveContainer
+import tech.xvanturing.freeproxy.vpn.FreeProxyVpnService
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -63,6 +65,7 @@ fun ProfilesScreen(
 ) {
     val profiles by viewModel.profiles.collectAsStateWithLifecycle()
     val activeProfile by viewModel.activeProfile.collectAsStateWithLifecycle()
+    val context = LocalContext.current
 
     var editing by remember { mutableStateOf<ProxyProfile?>(null) }
     var pendingDelete by remember { mutableStateOf<ProxyProfile?>(null) }
@@ -90,7 +93,15 @@ fun ProfilesScreen(
                         ProfileCard(
                             profile = profile,
                             selected = profile.id == activeProfile?.id,
-                            onSelect = { viewModel.selectProfile(profile.id) },
+                            onSelect = {
+                                viewModel.selectProfile(profile.id) {
+                                    // 落盘完成后再通知服务热切换；未激活时只改选中项
+                                    val state = viewModel.vpnState.value
+                                    if (state.isActive && state.profileId != profile.id) {
+                                        FreeProxyVpnService.switchProfile(context, profile.id)
+                                    }
+                                }
+                            },
                             onEdit = { editing = profile },
                             onDuplicate = { viewModel.duplicateProfile(profile) },
                             onDelete = { pendingDelete = profile },

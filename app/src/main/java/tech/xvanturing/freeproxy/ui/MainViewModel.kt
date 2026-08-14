@@ -38,8 +38,15 @@ class MainViewModel(private val repository: ProxyRepository) : ViewModel() {
         viewModelScope.launch { repository.deleteProfile(id) }
     }
 
-    fun selectProfile(id: String) {
-        viewModelScope.launch { repository.setActiveProfile(id) }
+    /**
+     * 选中配置。[onCommitted] 在写入落盘后触发 —— 需要通知运行中的服务热切换时，
+     * 必须等落盘完成再发请求，否则服务侧可能读到旧配置。
+     */
+    fun selectProfile(id: String, onCommitted: () -> Unit = {}) {
+        viewModelScope.launch {
+            repository.setActiveProfile(id)
+            onCommitted()
+        }
     }
 
     fun duplicateProfile(profile: ProxyProfile) {

@@ -48,6 +48,7 @@
     <string name="profile_udp">Forward UDP over SOCKS5</string>
     <string name="profile_udp_hint">Requires the proxy to support UDP ASSOCIATE. When off, UDP is dropped and DNS falls back to TCP.</string>
     <string name="profile_in_use">In use</string>
+    <string name="profile_switched_toast">Switched to %1$s</string>
     <string name="profile_delete_title">Delete profile?</string>
     <string name="profile_delete_message">“%1$s” will be removed permanently.</string>
     <string name="profile_duplicate">Duplicate</string>

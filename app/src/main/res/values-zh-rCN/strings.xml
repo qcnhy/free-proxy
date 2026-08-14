@@ -46,6 +46,7 @@
     <string name="profile_udp">通过 SOCKS5 转发 UDP</string>
     <string name="profile_udp_hint">需要代理支持 UDP ASSOCIATE。关闭时 UDP 将被丢弃，DNS 自动改用 TCP 查询。</string>
     <string name="profile_in_use">使用中</string>
+    <string name="profile_switched_toast">已切换到 %1$s</string>
     <string name="profile_delete_title">删除配置？</string>
     <string name="profile_delete_message">“%1$s”将被永久删除。</string>
     <string name="profile_duplicate">复制</string>
