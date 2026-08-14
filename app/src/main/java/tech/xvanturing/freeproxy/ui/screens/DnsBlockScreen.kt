@@ -59,6 +59,7 @@ import tech.xvanturing.freeproxy.ui.components.FreeProxyTextField
 import tech.xvanturing.freeproxy.ui.components.ResponsiveContainer
 import tech.xvanturing.freeproxy.ui.components.SettingRow
 import tech.xvanturing.freeproxy.ui.components.SwitchRow
+import tech.xvanturing.freeproxy.ui.components.rememberAppLabel
 
 /**
  * DNS 拦截：按应用全量拦截，或按域名名单拦截，命中即伪造应答。
@@ -128,7 +129,8 @@ fun DnsBlockScreen(
     when (selectedTab) {
         TAB_DOMAINS -> DnsBlockDomainsTab(
             domains = settings.dnsBlockDomains,
-            onAdd = viewModel::addDnsBlockDomains,
+            sources = settings.dnsBlockDomainSources,
+            onAdd = { viewModel.addDnsBlockDomains(it) },
             onRemove = viewModel::removeDnsBlockDomain,
             contentPadding = listPadding,
         )
@@ -137,8 +139,7 @@ fun DnsBlockScreen(
             onToggleApp = viewModel::toggleDnsBlockApp,
             appsViewModel = appsViewModel,
             contentPadding = listPadding,
-        )
-    }
+        )    }
     }
     }
 
@@ -157,10 +158,11 @@ fun DnsBlockScreen(
 private const val TAB_DOMAINS = 0
 private const val TAB_APPS = 1
 
-/** 域名名单：逐条添加、文件导入、删除。 */
+/** 域名名单：逐条添加、文件导入、删除；从日志添加的规则展示来源应用。 */
 @Composable
 private fun DnsBlockDomainsTab(
     domains: Set<String>,
+    sources: Map<String, String>,
     onAdd: (List<String>) -> Unit,
     onRemove: (String) -> Unit,
     contentPadding: PaddingValues,
@@ -249,8 +251,12 @@ private fun DnsBlockDomainsTab(
             }
         } else {
             items(domains.sorted(), key = { it }) { domain ->
+                val sourcePackage = sources[domain]
                 SettingRow(
                     title = domain,
+                    subtitle = sourcePackage?.let {
+                        stringResource(R.string.dns_block_domain_source, rememberAppLabel(it))
+                    },
                     trailing = {
                         IconButton(onClick = { onRemove(domain) }) {
                             Icon(

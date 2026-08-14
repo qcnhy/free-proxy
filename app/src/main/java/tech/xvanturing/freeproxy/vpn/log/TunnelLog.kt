@@ -28,6 +28,8 @@ data class LogEntry(
     val title: String,
     val status: String? = null,
     val packageName: String? = null,
+    /** 这条记录涉及的域名（可加入 DNS 拦截）；纯 IP 或系统行没有。 */
+    val domain: String? = null,
     val level: LogLevel = LogLevel.NEUTRAL,
 )
 
@@ -57,15 +59,21 @@ object TunnelLog {
     }
 
     fun service(title: String, level: LogLevel = LogLevel.NOTICE) {
-        append(LogKind.SERVICE, title, null, null, level)
+        append(LogKind.SERVICE, title, null, null, null, level)
     }
 
-    fun dns(query: String, packageName: String?) {
-        append(LogKind.DNS, query, null, packageName, LogLevel.NEUTRAL)
+    fun dns(query: String, packageName: String?, domain: String?) {
+        append(LogKind.DNS, query, null, packageName, domain, LogLevel.NEUTRAL)
     }
 
-    fun connect(target: String, packageName: String?, status: String?, level: LogLevel) {
-        append(LogKind.CONNECT, target, status, packageName, level)
+    fun connect(
+        target: String,
+        packageName: String?,
+        status: String?,
+        level: LogLevel,
+        domain: String? = null,
+    ) {
+        append(LogKind.CONNECT, target, status, packageName, domain, level)
     }
 
     fun clear() {
@@ -99,6 +107,7 @@ object TunnelLog {
         title: String,
         status: String?,
         packageName: String?,
+        domain: String?,
         level: LogLevel,
     ) {
         if (_paused.value) return
@@ -111,6 +120,7 @@ object TunnelLog {
                     title = title,
                     status = status,
                     packageName = packageName,
+                    domain = domain,
                     level = level,
                 ),
             )

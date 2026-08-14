@@ -87,6 +87,8 @@ data class AppSettings(
     val dnsBlockApps: Set<String> = emptySet(),
     /** 域名拦截名单：example.com 含其子域，*.example.com 仅子域。 */
     val dnsBlockDomains: Set<String> = emptySet(),
+    /** 域名规则的来源应用（规范化域名 → 包名）：从日志添加时记录，手动/导入添加无来源。 */
+    val dnsBlockDomainSources: Map<String, String> = emptyMap(),
     /** 伪造应答返回的 IPv4 地址。 */
     val dnsBlockResponseIp: String = "127.0.0.1",
 )

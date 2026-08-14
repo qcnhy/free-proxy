@@ -126,6 +126,9 @@
     <string name="log_no_match">No matching entries</string>
     <string name="log_filter_title">Filter by app</string>
     <string name="log_filter_more">More</string>
+    <string name="log_block_domain">Block %1$s</string>
+    <string name="log_block_domain_exists">Already in blocklist</string>
+    <string name="log_block_domain_added">Added %1$s to DNS blocklist</string>
 
     <!-- DNS resolution -->
     <string name="profile_dns_mode">DNS resolution</string>
@@ -159,6 +162,7 @@
     <string name="dns_block_domain_add">Add domain</string>
     <string name="dns_block_domain_input">example.com or *.example.com</string>
     <string name="dns_block_domain_empty">No domain rules yet</string>
+    <string name="dns_block_domain_source">From %1$s</string>
     <string name="dns_block_import">Import from file</string>
     <string name="dns_block_import_success">Imported %1$d domains</string>
     <string name="dns_block_import_failed">Import failed</string>

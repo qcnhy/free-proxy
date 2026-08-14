@@ -123,6 +123,9 @@
     <string name="log_no_match">没有匹配的日志</string>
     <string name="log_filter_title">按应用筛选</string>
     <string name="log_filter_more">更多</string>
+    <string name="log_block_domain">拦截 %1$s</string>
+    <string name="log_block_domain_exists">已在拦截名单中</string>
+    <string name="log_block_domain_added">已将 %1$s 加入拦截名单</string>
 
     <!-- DNS 解析 -->
     <string name="profile_dns_mode">DNS 解析</string>
@@ -155,6 +158,7 @@
     <string name="dns_block_domain_add">添加域名</string>
     <string name="dns_block_domain_input">example.com 或 *.example.com</string>
     <string name="dns_block_domain_empty">还没有域名规则</string>
+    <string name="dns_block_domain_source">来自 %1$s</string>
     <string name="dns_block_import">从文件导入</string>
     <string name="dns_block_import_success">已导入 %1$d 个域名</string>
     <string name="dns_block_import_failed">导入失败</string>

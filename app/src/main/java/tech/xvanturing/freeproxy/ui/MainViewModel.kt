@@ -76,14 +76,29 @@ class MainViewModel(private val repository: ProxyRepository) : ViewModel() {
         current.copy(dnsBlockApps = updated)
     }
 
-    /** 添加域名规则；导入与手动添加共用，重复项由集合语义自动去掉。 */
-    fun addDnsBlockDomains(domains: Collection<String>) = update { current ->
+    /**
+     * 添加域名规则；导入与手动添加共用，重复项由集合语义自动去掉。
+     *
+     * @param sourcePackage 从日志添加时记录来源应用的包名，仅作展示，不影响匹配。
+     */
+    fun addDnsBlockDomains(domains: Collection<String>, sourcePackage: String? = null) = update { current ->
         val normalized = domains.mapNotNull { normalizeDomain(it) }
-        current.copy(dnsBlockDomains = current.dnsBlockDomains + normalized)
+        val sources = if (sourcePackage == null || normalized.isEmpty()) {
+            current.dnsBlockDomainSources
+        } else {
+            current.dnsBlockDomainSources + normalized.associateWith { sourcePackage }
+        }
+        current.copy(
+            dnsBlockDomains = current.dnsBlockDomains + normalized,
+            dnsBlockDomainSources = sources,
+        )
     }
 
     fun removeDnsBlockDomain(domain: String) = update { current ->
-        current.copy(dnsBlockDomains = current.dnsBlockDomains - domain)
+        current.copy(
+            dnsBlockDomains = current.dnsBlockDomains - domain,
+            dnsBlockDomainSources = current.dnsBlockDomainSources - domain,
+        )
     }
 
     fun resetSettings() = update {
@@ -96,6 +111,7 @@ class MainViewModel(private val repository: ProxyRepository) : ViewModel() {
             dnsBlockEnabled = it.dnsBlockEnabled,
             dnsBlockApps = it.dnsBlockApps,
             dnsBlockDomains = it.dnsBlockDomains,
+            dnsBlockDomainSources = it.dnsBlockDomainSources,
             dnsBlockResponseIp = it.dnsBlockResponseIp,
         )
     }

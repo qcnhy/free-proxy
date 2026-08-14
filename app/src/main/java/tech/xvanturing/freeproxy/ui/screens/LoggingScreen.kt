@@ -3,8 +3,10 @@ package tech.xvanturing.freeproxy.ui.screens
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +37,8 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FloatingActionButton
@@ -66,9 +70,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import tech.xvanturing.freeproxy.R
+import tech.xvanturing.freeproxy.ui.MainViewModel
 import tech.xvanturing.freeproxy.ui.components.AppIcon
 import tech.xvanturing.freeproxy.ui.components.FreeProxyTextField
 import tech.xvanturing.freeproxy.ui.components.ResponsiveContainer
+import tech.xvanturing.freeproxy.ui.components.rememberAppLabel
 import tech.xvanturing.freeproxy.ui.theme.ConnectedGreen
 import tech.xvanturing.freeproxy.ui.theme.ConnectingAmber
 import tech.xvanturing.freeproxy.util.formatBitrate
@@ -86,10 +92,11 @@ import java.util.Locale
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun LoggingScreen(contentPadding: PaddingValues) {
+fun LoggingScreen(viewModel: MainViewModel, contentPadding: PaddingValues) {
     val entries by TunnelLog.entries.collectAsStateWithLifecycle()
     val paused by TunnelLog.paused.collectAsStateWithLifecycle()
     val vpnState by VpnStateHolder.state.collectAsStateWithLifecycle()
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
     val listState = rememberLazyListState()
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -202,7 +209,20 @@ fun LoggingScreen(contentPadding: PaddingValues) {
                         bottom = contentPadding.calculateBottomPadding() + 16.dp,
                     ),
                 ) {
-                    items(filteredEntries, key = { it.id }) { entry -> LogRow(entry) }
+                    items(filteredEntries, key = { it.id }) { entry ->
+                        LogRow(
+                            entry = entry,
+                            blockedDomains = settings.dnsBlockDomains,
+                            onBlockDomain = { domain ->
+                                viewModel.addDnsBlockDomains(listOf(domain), entry.packageName)
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.log_block_domain_added, domain),
+                                    Toast.LENGTH_SHORT,
+                                ).show()
+                            },
+                        )
+                    }
                 }
                 entries.isEmpty() -> EmptyLog(bottomPadding = contentPadding.calculateBottomPadding())
                 else -> NoMatch(bottomPadding = contentPadding.calculateBottomPadding())
@@ -486,21 +506,6 @@ private fun AppPickerRow(
     }
 }
 
-/** 包名转应用名，失败时退回包名本身。 */
-@Composable
-private fun rememberAppLabel(packageName: String): String {
-    val context = LocalContext.current
-    val label by produceState(initialValue = packageName, packageName) {
-        value = withContext(Dispatchers.IO) {
-            runCatching {
-                val pm = context.packageManager
-                pm.getApplicationLabel(pm.getApplicationInfo(packageName, 0)).toString()
-            }.getOrDefault(packageName)
-        }
-    }
-    return label
-}
-
 @Composable
 private fun ThroughputBar(
     downloadBytesPerSecond: Long,
@@ -542,8 +547,17 @@ private fun ThroughputBar(
     }
 }
 
+/**
+ * 单行日志。带域名的记录（DNS 查询、按主机名建立的连接）长按可把它
+ * 加入 DNS 拦截名单，来源应用一并记录。
+ */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-private fun LogRow(entry: LogEntry) {
+private fun LogRow(
+    entry: LogEntry,
+    blockedDomains: Set<String>,
+    onBlockDomain: (String) -> Unit,
+) {
     val background = when (entry.level) {
         LogLevel.NEUTRAL -> MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.35f)
         LogLevel.SUCCESS -> ConnectedGreen.copy(alpha = 0.16f)
@@ -551,52 +565,93 @@ private fun LogRow(entry: LogEntry) {
         LogLevel.FAILURE -> MaterialTheme.colorScheme.errorContainer
     }
 
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .background(background)
-            .padding(horizontal = 12.dp, vertical = 8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        if (entry.kind == LogKind.SERVICE) {
-            Icon(
-                imageVector = Icons.Rounded.SwapHoriz,
-                contentDescription = null,
-                modifier = Modifier.size(28.dp),
-                tint = MaterialTheme.colorScheme.primary,
-            )
-        } else {
-            AppIcon(packageName = entry.packageName, modifier = Modifier.size(28.dp))
-        }
-        Spacer(Modifier.width(12.dp))
+    var menuOpen by remember { mutableStateOf(false) }
+    // 与 MainViewModel 的规范化保持一致：小写、去根点
+    val domain = entry.domain?.trim()?.lowercase()?.removeSuffix(".")?.ifEmpty { null }
 
-        Column(modifier = Modifier.weight(1f)) {
-            Text(
-                text = rememberTimestamp(entry.timestampMillis),
-                style = MaterialTheme.typography.bodySmall,
-                fontFamily = FontFamily.Monospace,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Text(
-                text = entry.title,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = MaterialTheme.colorScheme.onSurface,
-            )
+    Box {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(background)
+                .then(
+                    if (domain != null) {
+                        Modifier.combinedClickable(
+                            onClick = {},
+                            onLongClick = { menuOpen = true },
+                        )
+                    } else {
+                        Modifier
+                    },
+                )
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            if (entry.kind == LogKind.SERVICE) {
+                Icon(
+                    imageVector = Icons.Rounded.SwapHoriz,
+                    contentDescription = null,
+                    modifier = Modifier.size(28.dp),
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+            } else {
+                AppIcon(packageName = entry.packageName, modifier = Modifier.size(28.dp))
+            }
+            Spacer(Modifier.width(12.dp))
+
+            Column(modifier = Modifier.weight(1f)) {
+                Text(
+                    text = rememberTimestamp(entry.timestampMillis),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontFamily = FontFamily.Monospace,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Text(
+                    text = entry.title,
+                    style = MaterialTheme.typography.bodyMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+            }
+
+            if (entry.status != null) {
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    text = entry.status,
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (entry.level == LogLevel.FAILURE) {
+                        MaterialTheme.colorScheme.onErrorContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                )
+            }
         }
 
-        if (entry.status != null) {
-            Spacer(Modifier.width(8.dp))
-            Text(
-                text = entry.status,
-                style = MaterialTheme.typography.bodySmall,
-                fontWeight = FontWeight.SemiBold,
-                color = if (entry.level == LogLevel.FAILURE) {
-                    MaterialTheme.colorScheme.onErrorContainer
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-            )
+        if (domain != null) {
+            DropdownMenu(
+                expanded = menuOpen,
+                onDismissRequest = { menuOpen = false },
+            ) {
+                val alreadyBlocked = domain in blockedDomains
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            text = if (alreadyBlocked) {
+                                stringResource(R.string.log_block_domain_exists)
+                            } else {
+                                stringResource(R.string.log_block_domain, domain)
+                            },
+                        )
+                    },
+                    enabled = !alreadyBlocked,
+                    onClick = {
+                        menuOpen = false
+                        onBlockDomain(domain)
+                    },
+                )
+            }
         }
     }
 }

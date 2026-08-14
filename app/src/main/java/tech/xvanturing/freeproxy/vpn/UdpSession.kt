@@ -278,14 +278,22 @@ class UdpSession(
         val response = DnsResponse.buildBlockedResponse(payload, payload.size, ip) ?: return false
         writeBackToTun(response, 0, response.size)
         val rule = if (blocker.isAppBlocked(packageName)) "应用" else "域名"
-        TunnelLog.dns("DNS ${question.typeName} ${question.name} → $ip（按$rule 拦截）", packageName)
+        TunnelLog.dns(
+            "DNS ${question.typeName} ${question.name} → $ip（按$rule 拦截）",
+            packageName,
+            question.name,
+        )
         finish()
         return true
     }
 
     private fun logDnsQuery(payload: ByteArray) {
         val question = DnsMessage.readQuestion(payload, 0, payload.size) ?: return
-        TunnelLog.dns("DNS ${question.typeName} ${question.name}", resolvePackage())
+        TunnelLog.dns(
+            "DNS ${question.typeName} ${question.name}",
+            resolvePackage(),
+            question.name,
+        )
     }
 
     /** UID 反查要跨进程，一条会话只做一次。 */

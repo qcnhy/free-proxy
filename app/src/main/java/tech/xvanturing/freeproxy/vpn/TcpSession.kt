@@ -95,6 +95,9 @@ class TcpSession(
             // UID 反查要趁 socket 还在，因此放在建立隧道之前
             val packageName = appResolver?.resolve(OsConstants.IPPROTO_TCP, key)
             val target = HostRegistry.describe(key.destIp, key.destPort)
+            // 目标是主机名（而非 IP 字面量）时，允许从日志把它加入 DNS 拦截
+            val targetHost = target.substringBeforeLast(':')
+            val targetDomain = targetHost.takeIf { host -> host.any { it.isLetter() } }
 
             val connected = try {
                 proxyClient.connectTcp(key.destIp.toInetAddress(), key.destPort)
@@ -105,13 +108,14 @@ class TcpSession(
                     packageName = packageName,
                     status = e.message?.take(48) ?: "失败",
                     level = LogLevel.FAILURE,
+                    domain = targetDomain,
                 )
                 // 立刻回 RST，让应用马上得到"连接被拒绝"而不是干等超时
                 sendReset()
                 finish()
                 return@launch
             }
-            TunnelLog.connect(target, packageName, "OK", LogLevel.SUCCESS)
+            TunnelLog.connect(target, packageName, "OK", LogLevel.SUCCESS, targetDomain)
 
             val accepted = synchronized(lock) {
                 if (state != State.CONNECTING) {

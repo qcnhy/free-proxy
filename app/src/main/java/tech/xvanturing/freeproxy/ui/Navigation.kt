@@ -186,7 +186,7 @@ fun FreeProxyRoot(viewModel: MainViewModel) {
                     )
                 }
                 composable(Destination.LOGGING.route) {
-                    LoggingScreen(contentPadding = padding)
+                    LoggingScreen(viewModel = viewModel, contentPadding = padding)
                 }
                 composable(Destination.SETTINGS.route) {
                     SettingsScreen(
