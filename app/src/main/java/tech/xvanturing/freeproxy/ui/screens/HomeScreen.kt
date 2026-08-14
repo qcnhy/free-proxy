@@ -86,6 +86,8 @@ fun HomeScreen(
     contentPadding: PaddingValues,
     onToggleConnection: (Boolean) -> Unit,
     onNavigateToProfiles: () -> Unit,
+    // 转场淡出期间导航层会置为 false，避免“残影”FAB 响应点击
+    fabEnabled: Boolean = true,
 ) {
     val state by viewModel.vpnState.collectAsStateWithLifecycle()
     val activeProfile by viewModel.activeProfile.collectAsStateWithLifecycle()
@@ -276,6 +278,7 @@ fun HomeScreen(
         status = state.status,
         isActive = state.isActive,
         hasProfile = activeProfile != null,
+        enabled = fabEnabled,
         onClick = {
             if (activeProfile == null) onNavigateToProfiles() else onToggleConnection(state.isActive)
         },
@@ -448,11 +451,13 @@ private fun ConnectionFab(
     status: VpnStatus,
     isActive: Boolean,
     hasProfile: Boolean,
+    enabled: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     ExtendedFloatingActionButton(
-        onClick = onClick,
+        // 这版 M3 的 FAB 没有 enabled 参数，在 onClick 里挡掉转场残影的点击
+        onClick = { if (enabled) onClick() },
         icon = {
             when {
                 status == VpnStatus.CONNECTING -> CircularProgressIndicator(

@@ -7,6 +7,7 @@ import android.net.VpnService
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.EnterExitState
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -172,10 +173,17 @@ fun FreeProxyRoot(viewModel: MainViewModel) {
                         // 走和底部导航同一套栈管理：配置页是平级目的地，不能压在首页上面，
                         // 否则它落在 tab 的 saveState/restoreState 之外，点回“首页”会没反应
                         onNavigateToProfiles = { navigateTo(Destination.PROFILES) },
+                        // 转场期间正在退出的页面仍盖在上层并能收到点击，
+                        // 必须禁用它的 FAB，否则快速点击会落在淡出中的“残影”上
+                        fabEnabled = transition.targetState == EnterExitState.Visible,
                     )
                 }
                 composable(Destination.PROFILES.route) {
-                    ProfilesScreen(viewModel = viewModel, contentPadding = padding)
+                    ProfilesScreen(
+                        viewModel = viewModel,
+                        contentPadding = padding,
+                        fabEnabled = transition.targetState == EnterExitState.Visible,
+                    )
                 }
                 composable(Destination.LOGGING.route) {
                     LoggingScreen(contentPadding = padding)

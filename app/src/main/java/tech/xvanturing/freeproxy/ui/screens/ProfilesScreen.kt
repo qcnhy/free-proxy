@@ -58,6 +58,8 @@ import tech.xvanturing.freeproxy.ui.components.ResponsiveContainer
 fun ProfilesScreen(
     viewModel: MainViewModel,
     contentPadding: PaddingValues,
+    // 转场淡出期间导航层会置为 false，避免“残影”FAB 响应点击
+    fabEnabled: Boolean = true,
 ) {
     val profiles by viewModel.profiles.collectAsStateWithLifecycle()
     val activeProfile by viewModel.activeProfile.collectAsStateWithLifecycle()
@@ -98,8 +100,11 @@ fun ProfilesScreen(
             }
 
             ExtendedFloatingActionButton(
+                // 这版 M3 的 FAB 没有 enabled 参数，在 onClick 里挡掉转场残影的点击
                 onClick = {
-                    editing = ProxyProfile(id = viewModel.newProfileId(), name = "")
+                    if (fabEnabled) {
+                        editing = ProxyProfile(id = viewModel.newProfileId(), name = "")
+                    }
                 },
                 icon = { Icon(Icons.Rounded.Add, contentDescription = null) },
                 text = { Text(stringResource(R.string.profile_add)) },
