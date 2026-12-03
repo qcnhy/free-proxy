@@ -29,7 +29,8 @@ class ProxyClient(
 
     /** 与目标建立一条 TCP 隧道，返回握手完成、可直接收发数据的 socket。 */
     @Throws(IOException::class)
-    fun connectTcp(destination: InetAddress, destinationPort: Int, domain: String? = null): Socket {
+    fun connectTcp(destination: InetAddress?, destinationPort: Int, domain: String? = null): Socket {
+        require(destination != null || domain != null)
         require(domain == null || FakeDns.isValidProxyName(domain))
         val socket = openProtectedSocket()
         try {
@@ -56,7 +57,7 @@ class ProxyClient(
      */
     @Throws(IOException::class)
     fun openUdpAssociate(): UdpAssociation {
-        require(profile.type == ProxyType.SOCKS5) { "UDP ASSOCIATE 仅 SOCKS5 支持" }
+        require(profile.type == ProxyType.SOCKS5) { "UDP ASSOCIATE 仅 Socks5 支持" }
         val socket = openProtectedSocket()
         try {
             socket.connect(proxyAddress, CONNECT_TIMEOUT_MS)
@@ -103,7 +104,7 @@ class ProxyClient(
 
     // ---------------------------------------------------------------- SOCKS5
 
-    private fun socks5Connect(socket: Socket, destination: InetAddress, port: Int, domain: String?) {
+    private fun socks5Connect(socket: Socket, destination: InetAddress?, port: Int, domain: String?) {
         val input = socket.getInputStream()
         val output = socket.getOutputStream()
         negotiateAuth(input, output)
@@ -112,7 +113,7 @@ class ProxyClient(
             write(SOCKS_VERSION)
             write(CMD_CONNECT)
             write(0x00)
-            if (domain == null) writeAddress(destination, port) else {
+            if (domain == null) writeAddress(requireNotNull(destination), port) else {
                 val name = domain.toByteArray(Charsets.US_ASCII)
                 write(ATYP_DOMAIN)
                 write(name.size)
@@ -137,7 +138,7 @@ class ProxyClient(
 
         val greeting = input.readExactly(2)
         if (greeting[0].toInt() and 0xFF != SOCKS_VERSION) {
-            throw IOException("代理返回了非 SOCKS5 响应")
+            throw IOException("代理返回了非 Socks5 响应")
         }
         when (val method = greeting[1].toInt() and 0xFF) {
             METHOD_NO_AUTH -> Unit
@@ -169,7 +170,7 @@ class ProxyClient(
     /** 读取 SOCKS5 应答并返回其中的 BND.ADDR / BND.PORT。 */
     private fun readSocks5Reply(input: InputStream): InetSocketAddress {
         val header = input.readExactly(4)
-        if (header[0].toInt() and 0xFF != SOCKS_VERSION) throw IOException("SOCKS5 应答格式错误")
+        if (header[0].toInt() and 0xFF != SOCKS_VERSION) throw IOException("Socks5 应答格式错误")
         val reply = header[1].toInt() and 0xFF
         if (reply != 0) throw IOException(socksErrorMessage(reply))
 
@@ -183,7 +184,7 @@ class ProxyClient(
                 InetAddress.getByName(host)
             }
 
-            else -> throw IOException("SOCKS5 应答含未知地址类型：$atyp")
+            else -> throw IOException("Socks5 应答含未知地址类型：$atyp")
         }
         val portBytes = input.readExactly(2)
         val port = ((portBytes[0].toInt() and 0xFF) shl 8) or (portBytes[1].toInt() and 0xFF)
@@ -192,8 +193,8 @@ class ProxyClient(
 
     // ------------------------------------------------------------ HTTP CONNECT
 
-    private fun httpConnect(socket: Socket, destination: InetAddress, port: Int, domain: String?) {
-        val hostLiteral = domain?.let { "$it:$port" } ?: destination.toLiteral(port)
+    private fun httpConnect(socket: Socket, destination: InetAddress?, port: Int, domain: String?) {
+        val hostLiteral = domain?.let { "$it:$port" } ?: requireNotNull(destination).toLiteral(port)
         val request = buildString {
             append("CONNECT ").append(hostLiteral).append(" HTTP/1.1\r\n")
             append("Host: ").append(hostLiteral).append("\r\n")
@@ -284,15 +285,15 @@ class ProxyClient(
         private const val MAX_HEADER_LINE = 8192
 
         private fun socksErrorMessage(code: Int): String = when (code) {
-            1 -> "SOCKS5：代理内部错误"
-            2 -> "SOCKS5：规则不允许该连接"
-            3 -> "SOCKS5：网络不可达"
-            4 -> "SOCKS5：主机不可达"
-            5 -> "SOCKS5：目标拒绝连接"
-            6 -> "SOCKS5：TTL 超时"
-            7 -> "SOCKS5：不支持的命令"
-            8 -> "SOCKS5：不支持的地址类型"
-            else -> "SOCKS5：未知错误（$code）"
+            1 -> "Socks5：代理内部错误"
+            2 -> "Socks5：规则不允许该连接"
+            3 -> "Socks5：网络不可达"
+            4 -> "Socks5：主机不可达"
+            5 -> "Socks5：目标拒绝连接"
+            6 -> "Socks5：TTL 超时"
+            7 -> "Socks5：不支持的命令"
+            8 -> "Socks5：不支持的地址类型"
+            else -> "Socks5：未知错误（$code）"
         }
     }
 }

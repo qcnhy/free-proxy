@@ -69,6 +69,8 @@ import tech.xvanturing.freeproxy.ui.components.FreeProxyTextField
 import tech.xvanturing.freeproxy.ui.components.isWideLayout
 import tech.xvanturing.freeproxy.ui.theme.ConnectedGreen
 import tech.xvanturing.freeproxy.vpn.proxy.ProxyTestResult
+import tech.xvanturing.freeproxy.vpn.proxy.UdpProbe
+import tech.xvanturing.freeproxy.vpn.proxy.SiteProbe
 import tech.xvanturing.freeproxy.vpn.proxy.ProxyTester
 import kotlinx.coroutines.launch
 
@@ -198,16 +200,45 @@ fun ProfileEditorDialog(
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             when (val state = testState) {
-                                is TestState.Passed -> TestResultLine(
-                                    text = stringResource(
-                                        R.string.profile_test_success,
-                                        state.elapsedMillis,
-                                    ),
-                                    color = ConnectedGreen,
-                                )
+                                is TestState.Completed -> {
+                                    TestResultLine(
+                                        text = stringResource(R.string.profile_test_endpoint_ok, state.endpointMillis),
+                                        color = ConnectedGreen,
+                                    )
+                                    state.sites.forEach { site ->
+                                        when (site) {
+                                            is SiteProbe.Response -> TestResultLine(
+                                                text = stringResource(R.string.profile_test_http_status, site.host, site.status, site.elapsedMillis),
+                                                color = if (site.status == 204) ConnectedGreen else MaterialTheme.colorScheme.error,
+                                            )
+                                            is SiteProbe.Failed -> {
+                                                val phase = stringResource(when (site.phase) {
+                                                    SiteProbe.Phase.TUNNEL -> R.string.profile_test_phase_tunnel
+                                                    SiteProbe.Phase.HTTP -> R.string.profile_test_phase_http
+                                                })
+                                                TestResultLine(
+                                                    text = stringResource(R.string.profile_test_http_failed, site.host, phase, site.detail, site.elapsedMillis),
+                                                    color = MaterialTheme.colorScheme.error,
+                                                )
+                                            }
+                                        }
+                                    }
+                                    state.udp?.let { udp ->
+                                        val message = when (udp) {
+                                            UdpProbe.Passed -> stringResource(R.string.profile_test_udp_success)
+                                            UdpProbe.NoResponse -> stringResource(R.string.profile_test_udp_no_reply)
+                                            is UdpProbe.AssociationFailed -> stringResource(R.string.profile_test_udp_setup_failed, udp.reason)
+                                            is UdpProbe.RelayFailed -> stringResource(R.string.profile_test_udp_relay_failed, udp.reason)
+                                        }
+                                        TestResultLine(
+                                            text = message,
+                                            color = if (udp == UdpProbe.Passed) ConnectedGreen else MaterialTheme.colorScheme.error,
+                                        )
+                                    }
+                                }
 
                                 is TestState.Failed -> TestResultLine(
-                                    text = state.reason,
+                                    text = stringResource(R.string.profile_test_endpoint_failed, state.reason),
                                     color = MaterialTheme.colorScheme.error,
                                 )
 
@@ -219,8 +250,8 @@ fun ProfileEditorDialog(
                                         testState = TestState.Running
                                         testState =
                                             when (val r = ProxyTester.test(currentProfile())) {
-                                                is ProxyTestResult.Success ->
-                                                    TestState.Passed(r.elapsedMillis)
+                                                is ProxyTestResult.Completed ->
+                                                    TestState.Completed(r.endpointMillis, r.sites, r.udp)
 
                                                 is ProxyTestResult.Failure ->
                                                     TestState.Failed(r.reason)
@@ -433,6 +464,6 @@ private fun defaultPortFor(type: ProxyType): Int = when (type) {
 private sealed interface TestState {
     data object Idle : TestState
     data object Running : TestState
-    data class Passed(val elapsedMillis: Long) : TestState
+    data class Completed(val endpointMillis: Long, val sites: List<SiteProbe>, val udp: UdpProbe?) : TestState
     data class Failed(val reason: String) : TestState
 }

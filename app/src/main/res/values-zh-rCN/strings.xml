@@ -21,7 +21,7 @@
     <string name="home_upload">上传</string>
     <string name="home_download">下载</string>
     <string name="home_connections">会话数</string>
-    <string name="home_routing">分流</string>
+    <string name="home_routing">分应用代理</string>
     <string name="home_routing_all">全部应用</string>
     <plurals name="home_routing_allow">
         <item quantity="other">仅 %1$d 个应用</item>
@@ -33,7 +33,7 @@
     <!-- 配置 -->
     <string name="profiles_title">代理配置</string>
     <string name="profiles_empty">还没有配置</string>
-    <string name="profiles_empty_hint">点击 + 添加 SOCKS5 或 HTTP 代理</string>
+    <string name="profiles_empty_hint">点击 + 添加 Socks5 或 HTTP 代理</string>
     <string name="profile_add">添加配置</string>
     <string name="profile_edit">编辑配置</string>
     <string name="profile_name">名称</string>
@@ -43,8 +43,8 @@
     <string name="profile_auth">身份验证</string>
     <string name="profile_username">用户名</string>
     <string name="profile_password">密码</string>
-    <string name="profile_udp">通过 SOCKS5 转发 UDP</string>
-    <string name="profile_udp_hint">需要代理支持 UDP ASSOCIATE。关闭后不转发 UDP；普通 DNS 仍由本地 Fake DNS 应答。</string>
+    <string name="profile_udp">通过 Socks5 转发 UDP</string>
+    <string name="profile_udp_hint">需要代理支持 UDP ASSOCIATE。关闭后不转发 UDP。此选项不影响 DNS 解析。</string>
     <string name="profile_in_use">使用中</string>
     <string name="profile_switched_toast">已切换到 %1$s</string>
     <string name="profile_delete_title">删除配置？</string>
@@ -82,7 +82,6 @@
     <string name="settings_dynamic_color">动态取色</string>
     <string name="settings_dynamic_color_desc">使用壁纸配色（Android 12 及以上）</string>
     <string name="settings_network">网络</string>
-    <string name="settings_dns">DNS 服务器</string>
     <string name="settings_mtu">MTU</string>
     <string name="settings_ipv6">阻断 IPv6</string>
     <string name="settings_ipv6_desc">把 IPv6 流量收进隧道并丢弃，避免绕过代理泄漏出去</string>
@@ -124,38 +123,42 @@
     <string name="log_no_match">没有匹配的日志</string>
     <string name="log_filter_title">按应用筛选</string>
     <string name="log_filter_more">更多</string>
-    <string name="log_block_domain">拦截 %1$s</string>
-    <string name="log_block_domain_exists">已在拦截名单中</string>
-    <string name="log_block_domain_added">已将 %1$s 加入拦截名单</string>
+    <string name="log_block_domain">为 %1$s 固定 IP</string>
+    <string name="log_block_domain_exists">已在 Host 固定规则中</string>
+    <string name="log_block_domain_added">已将 %1$s 加入 Host 固定规则</string>
 
     <!-- DNS 解析 -->
-    <string name="profile_dns_mode">DNS 解析</string>
-    <string name="dns_mode_proxy">经代理</string>
-    <string name="dns_mode_direct">本地直连</string>
-    <string name="dns_mode_proxy_desc">查询走代理，所在网络看不到你查了什么</string>
-    <string name="dns_mode_direct_desc">查询直接发出，更快，但对所在网络可见</string>
 
     <!-- 连通性检测 -->
     <string name="profile_test">测试连接</string>
     <string name="profile_test_running">测试中…</string>
-    <string name="profile_test_success">代理可用（%1$d 毫秒）</string>
+    <string name="profile_test_endpoint_ok">代理 TCP 连接成功（%1$d 毫秒）</string>
+    <string name="profile_test_endpoint_failed">代理 TCP 连接失败：%1$s</string>
+    <string name="profile_test_http_status">%1$s：HTTP %2$d（%3$d 毫秒）</string>
+    <string name="profile_test_http_failed">%1$s：%2$s失败（%4$d 毫秒）— %3$s</string>
+    <string name="profile_test_phase_tunnel">代理隧道</string>
+    <string name="profile_test_phase_http">HTTP 请求</string>
+    <string name="profile_test_udp_success">UDP 转发成功（收到探测应答）</string>
+    <string name="profile_test_udp_no_reply">UDP 握手成功，但探测未收到应答</string>
+    <string name="profile_test_udp_setup_failed">UDP ASSOCIATE 握手失败：%1$s</string>
+    <string name="profile_test_udp_relay_failed">UDP 中继探测失败：%1$s</string>
 
-    <!-- DNS 拦截 -->
-    <string name="settings_dns_block">DNS 拦截</string>
-    <string name="dns_block_title">DNS 拦截</string>
-    <string name="dns_block_enable">拦截 DNS 查询</string>
-    <string name="dns_block_enable_desc">命中规则的查询直接在本机作答，不再转发</string>
-    <string name="dns_block_response_ip">应答 IP</string>
-    <string name="dns_block_response_ip_desc">命中规则的 A 查询将返回这个地址</string>
+    <!-- Host 固定 -->
+    <string name="settings_dns_block">Host 固定</string>
+    <string name="dns_block_title">Host 固定</string>
+    <string name="dns_block_enable">启用 Host 固定</string>
+    <string name="dns_block_enable_desc">命中规则的域名解析为下方设置的固定 IPv4 地址。</string>
+    <string name="dns_block_response_ip">固定 IPv4 地址</string>
+    <string name="dns_block_response_ip_desc">所有命中的 A 查询都返回此地址，其他记录类型返回空应答</string>
     <string name="dns_block_invalid_ip">请输入合法的 IPv4 地址</string>
-    <string name="dns_block_apps">应用</string>
-    <string name="dns_block_apps_desc">选中应用的全部 DNS 查询都会被拦截</string>
+    <string name="dns_block_apps">按应用匹配</string>
+    <string name="dns_block_apps_desc">所选应用的查询均命中，无需同时匹配域名</string>
     <plurals name="dns_block_apps_selected">
         <item quantity="other">已选 %1$d 个</item>
     </plurals>
     <string name="dns_block_apps_only_selected">仅显示已选</string>
-    <string name="dns_block_domains">域名</string>
-    <string name="dns_block_domains_hint">example.com 包含其子域；*.example.com 仅匹配子域</string>
+    <string name="dns_block_domains">按域名匹配</string>
+    <string name="dns_block_domains_hint">匹配的域名不限应用。example.com 包含其子域；*.example.com 仅匹配子域。</string>
     <string name="dns_block_domain_add">添加域名</string>
     <string name="dns_block_domain_input">example.com 或 *.example.com</string>
     <string name="dns_block_domain_empty">还没有域名规则</string>
@@ -163,12 +166,14 @@
     <string name="dns_block_import">从文件导入</string>
     <string name="dns_block_import_success">已导入 %1$d 个域名</string>
     <string name="dns_block_import_failed">导入失败</string>
-    <string name="dns_block_restart_hint">重新连接后生效</string>
+    <string name="dns_block_restart_hint">应用或域名任一命中即生效，无需同时匹配。修改后重新连接生效。</string>
     <string name="dns_block_on">已开启</string>
     <string name="dns_block_off">已关闭</string>
 
     <!-- 断网自动停止 -->
-    <string name="settings_stop_on_loss">断网自动停止</string>
-    <string name="settings_stop_on_loss_desc">底层网络断开时自动停止隧道</string>
+    <string name="settings_stop_on_loss">换出口自动停止</string>
+    <string name="settings_stop_on_loss_desc">当前网络断开或切换到其他网络时，自动停止代理，不重连。</string>
     <string name="settings_per_app">分应用代理</string>
+    <string name="network_exit_changed">出口网络已断开或切换，代理已停止。</string>
+    <string name="network_exit_unavailable">无法获取或监控当前出口网络，代理未继续运行。</string>
 </resources>

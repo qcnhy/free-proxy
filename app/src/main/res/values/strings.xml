@@ -21,7 +21,7 @@
     <string name="home_upload">Upload</string>
     <string name="home_download">Download</string>
     <string name="home_connections">Sessions</string>
-    <string name="home_routing">Routing</string>
+    <string name="home_routing">Per-app proxy</string>
     <string name="home_routing_all">All apps</string>
     <plurals name="home_routing_allow">
         <item quantity="one">%1$d app allowed</item>
@@ -35,7 +35,7 @@
     <!-- Profiles -->
     <string name="profiles_title">Proxy profiles</string>
     <string name="profiles_empty">No profiles yet</string>
-    <string name="profiles_empty_hint">Tap + to add a SOCKS5 or HTTP proxy</string>
+    <string name="profiles_empty_hint">Tap + to add a Socks5 or HTTP proxy</string>
     <string name="profile_add">Add profile</string>
     <string name="profile_edit">Edit profile</string>
     <string name="profile_name">Name</string>
@@ -45,8 +45,8 @@
     <string name="profile_auth">Authentication</string>
     <string name="profile_username">Username</string>
     <string name="profile_password">Password</string>
-    <string name="profile_udp">Forward UDP over SOCKS5</string>
-    <string name="profile_udp_hint">Requires UDP ASSOCIATE support. When off, UDP is not relayed; regular DNS queries are still answered locally by Fake DNS.</string>
+    <string name="profile_udp">Forward UDP over Socks5</string>
+    <string name="profile_udp_hint">Requires UDP ASSOCIATE support. When off, UDP is not relayed. This setting does not affect DNS resolution.</string>
     <string name="profile_in_use">In use</string>
     <string name="profile_switched_toast">Switched to %1$s</string>
     <string name="profile_delete_title">Delete profile?</string>
@@ -85,7 +85,6 @@
     <string name="settings_dynamic_color">Dynamic color</string>
     <string name="settings_dynamic_color_desc">Use colors from your wallpaper (Android 12+)</string>
     <string name="settings_network">Network</string>
-    <string name="settings_dns">DNS server</string>
     <string name="settings_mtu">MTU</string>
     <string name="settings_ipv6">Block IPv6</string>
     <string name="settings_ipv6_desc">Capture IPv6 traffic in the tunnel and drop it, so it cannot leak around the proxy</string>
@@ -127,39 +126,43 @@
     <string name="log_no_match">No matching entries</string>
     <string name="log_filter_title">Filter by app</string>
     <string name="log_filter_more">More</string>
-    <string name="log_block_domain">Block %1$s</string>
-    <string name="log_block_domain_exists">Already in blocklist</string>
-    <string name="log_block_domain_added">Added %1$s to DNS blocklist</string>
+    <string name="log_block_domain">Set a fixed IP for %1$s</string>
+    <string name="log_block_domain_exists">Already in host overrides</string>
+    <string name="log_block_domain_added">Added %1$s to host overrides</string>
 
     <!-- DNS resolution -->
-    <string name="profile_dns_mode">DNS resolution</string>
-    <string name="dns_mode_proxy">Through proxy</string>
-    <string name="dns_mode_direct">Direct</string>
-    <string name="dns_mode_proxy_desc">Lookups go through the proxy — the local network cannot see them</string>
-    <string name="dns_mode_direct_desc">Lookups go out directly — faster, but visible to the local network</string>
 
     <!-- Connectivity check -->
     <string name="profile_test">Test connection</string>
     <string name="profile_test_running">Testing…</string>
-    <string name="profile_test_success">Proxy reachable (%1$d ms)</string>
+    <string name="profile_test_endpoint_ok">Proxy TCP connection succeeded (%1$d ms)</string>
+    <string name="profile_test_endpoint_failed">Proxy TCP connection failed: %1$s</string>
+    <string name="profile_test_http_status">%1$s: HTTP %2$d (%3$d ms)</string>
+    <string name="profile_test_http_failed">%1$s: %2$s failed (%4$d ms) — %3$s</string>
+    <string name="profile_test_phase_tunnel">Proxy tunnel</string>
+    <string name="profile_test_phase_http">HTTP request</string>
+    <string name="profile_test_udp_success">UDP relay succeeded (probe reply received)</string>
+    <string name="profile_test_udp_no_reply">UDP association succeeded, but no probe reply arrived</string>
+    <string name="profile_test_udp_setup_failed">UDP ASSOCIATE failed: %1$s</string>
+    <string name="profile_test_udp_relay_failed">UDP relay probe failed: %1$s</string>
 
-    <!-- DNS blocking -->
-    <string name="settings_dns_block">DNS blocking</string>
-    <string name="dns_block_title">DNS blocking</string>
-    <string name="dns_block_enable">Block DNS queries</string>
-    <string name="dns_block_enable_desc">Answer matching queries locally instead of forwarding them</string>
-    <string name="dns_block_response_ip">Response IP</string>
-    <string name="dns_block_response_ip_desc">A queries matching a rule are answered with this address</string>
+    <!-- Host overrides -->
+    <string name="settings_dns_block">Host overrides</string>
+    <string name="dns_block_title">Host overrides</string>
+    <string name="dns_block_enable">Enable host overrides</string>
+    <string name="dns_block_enable_desc">Hostnames that match a rule resolve to the fixed IPv4 address below.</string>
+    <string name="dns_block_response_ip">Fixed IPv4 address</string>
+    <string name="dns_block_response_ip_desc">All matching A queries return this address. Other record types receive an empty answer.</string>
     <string name="dns_block_invalid_ip">Enter a valid IPv4 address</string>
-    <string name="dns_block_apps">Apps</string>
-    <string name="dns_block_apps_desc">Every DNS query from selected apps is blocked</string>
+    <string name="dns_block_apps">Match by app</string>
+    <string name="dns_block_apps_desc">Queries from selected apps match regardless of the domain</string>
     <plurals name="dns_block_apps_selected">
         <item quantity="one">%1$d selected</item>
         <item quantity="other">%1$d selected</item>
     </plurals>
     <string name="dns_block_apps_only_selected">Selected only</string>
-    <string name="dns_block_domains">Domains</string>
-    <string name="dns_block_domains_hint">example.com covers its subdomains; *.example.com matches subdomains only</string>
+    <string name="dns_block_domains">Match by domain</string>
+    <string name="dns_block_domains_hint">Matching domains apply to any app. example.com includes subdomains; *.example.com matches subdomains only.</string>
     <string name="dns_block_domain_add">Add domain</string>
     <string name="dns_block_domain_input">example.com or *.example.com</string>
     <string name="dns_block_domain_empty">No domain rules yet</string>
@@ -167,12 +170,14 @@
     <string name="dns_block_import">Import from file</string>
     <string name="dns_block_import_success">Imported %1$d domains</string>
     <string name="dns_block_import_failed">Import failed</string>
-    <string name="dns_block_restart_hint">Changes apply after reconnecting</string>
+    <string name="dns_block_restart_hint">An app match OR a domain match is enough. Changes apply after reconnecting.</string>
     <string name="dns_block_on">On</string>
     <string name="dns_block_off">Off</string>
 
     <!-- Auto stop -->
-    <string name="settings_stop_on_loss">Stop automatically</string>
-    <string name="settings_stop_on_loss_desc">Stop the tunnel when the underlying network is lost</string>
+    <string name="settings_stop_on_loss">Stop when the network changes</string>
+    <string name="settings_stop_on_loss_desc">Stop the proxy without reconnecting when the current network is lost or replaced.</string>
     <string name="settings_per_app">Per-app proxy</string>
+    <string name="network_exit_changed">The exit network was lost or changed. The proxy has stopped.</string>
+    <string name="network_exit_unavailable">The current exit network could not be determined or monitored. The proxy is not running.</string>
 </resources>

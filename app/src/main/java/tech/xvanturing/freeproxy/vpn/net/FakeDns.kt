@@ -4,6 +4,7 @@ package tech.xvanturing.freeproxy.vpn.net
 internal object FakeDns {
     const val DNS_ADDRESS = "198.18.0.1"
     private const val BASE = 0xc6120000.toInt()
+    const val DNS_IPV4 = BASE + 1
     private const val SIZE = 1 shl 17
     private val byName = HashMap<String, Int>()
     private val byAddress = HashMap<Int, String>()

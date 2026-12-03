@@ -61,7 +61,6 @@ class MainViewModel(private val repository: ProxyRepository) : ViewModel() {
 
     fun setDynamicColor(enabled: Boolean) = update { it.copy(dynamicColor = enabled) }
 
-    fun setDnsServer(value: String) = update { it.copy(dnsServer = value) }
 
     fun setMtu(value: Int) = update { it.copy(mtu = value.coerceIn(576, 9000)) }
 

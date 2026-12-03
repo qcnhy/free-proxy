@@ -1,4 +1,4 @@
-FreeProxy 把 SOCKS5 或 HTTP CONNECT 代理转换成 Android 的系统级 VPN。
+FreeProxy 把 Socks5 或 HTTP CONNECT 代理转换成 Android 的系统级 VPN。
 
 设备上所有应用（或只有你指定的那些）的流量会被 VpnService 捕获成 IP 包，在用户态还原成 TCP / UDP 会话，再经上游代理转发出去 —— 本身不支持代理的应用也能因此走代理。
 
@@ -6,11 +6,11 @@ FreeProxy 把 SOCKS5 或 HTTP CONNECT 代理转换成 Android 的系统级 VPN�
 
 功能
 
-* 多套 SOCKS5 / HTTP CONNECT 配置，支持用户名密码认证
+* 多套 Socks5 / HTTP CONNECT 配置，支持用户名密码认证
 * 保存前可用真实握手做连通性检测
 * 分应用代理：全部应用 / 白名单（仅选中走代理）/ 黑名单（选中的绕过）
 * 实时活动日志 —— DNS 查询与每条连接按事件着色，标出是哪个应用发起的，并显示域名而不是一串裸 IP
-* 每条配置可单独选择 DNS 解析方式：走代理（隐私）或本地直连（速度）
+* 普通 DNS 查询由本地 Fake DNS 应答，目标域名由上游代理解析
 * 常驻通知实时显示上下行流量，并可一键断开
 * 绕过内网直连、阻断 IPv6 泄漏、断网自动停止、开机自启
 * Material 3 界面，支持动态取色、深浅色主题与平板布局
@@ -18,6 +18,6 @@ FreeProxy 把 SOCKS5 或 HTTP CONNECT 代理转换成 Android 的系统级 VPN�
 
 已知限制
 
-只做 IPv4。代理协议承载不了 ICMP，隧道内 ping 不通属正常现象。UDP 转发需要代理为 SOCKS5 且支持 UDP ASSOCIATE，否则 DNS 会自动改用 DNS over TCP，其余 UDP 流量将被丢弃。代理密码以明文存放在应用私有目录（已排除出云备份）。日志里的应用归属依赖 Android 10 及以上的系统接口。
+只做 IPv4。代理协议承载不了 ICMP，隧道内 ping 不通属正常现象。UDP 转发需要代理为 Socks5 且支持 UDP ASSOCIATE。普通 DNS 由本地 Fake DNS 应答。代理密码以明文存放在应用私有目录（已排除出云备份）。日志里的应用归属依赖 Android 10 及以上的系统接口。
 
 FreeProxy 本身不提供任何代理服务器，需要你自备。

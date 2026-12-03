@@ -2,21 +2,21 @@
 
 [English](README.md) | 简体中文
 
-把 HTTP / SOCKS5 代理转换成 Android 系统级 VPN 的客户端。
+把 HTTP / Socks5 代理转换成 Android 系统级 VPN 的客户端。
 
 设备上所有（或指定）应用的流量会被 `VpnService` 捕获成 IP 包，在用户态还原成
 TCP / UDP 会话，再经上游代理转发出去 —— 让本身不支持代理的应用也能走代理。
 
 ## 功能
 
-- **配置管理**：多套 SOCKS5 / HTTP CONNECT 配置，支持用户名密码认证，可复制、编辑、删除，
+- **配置管理**：多套 Socks5 / HTTP CONNECT 配置，支持用户名密码认证，可复制、编辑、删除，
   并可在保存前用真实握手做连通性检测
 - **分应用代理**：三种模式 —— 全部应用 / 白名单（仅选中走代理）/ 黑名单（选中的绕过）
 - **深色模式**：跟随系统、强制浅色、强制深色，另支持 Android 12+ 动态取色
 - **通知栏状态**：常驻通知实时显示上下行流量，并提供一键断开
 - **活动日志**：实时速率条 + 按事件着色的日志流，记录 DNS 查询与每条连接的结果，
   并标出是哪个应用发起的
-- **Fake DNS**：HTTP CONNECT 与 SOCKS5 统一由上游解析目标域名
+- **Fake DNS**：HTTP CONNECT 与 Socks5 统一由上游解析目标域名
 - **平板与大屏**：窗口宽度达到 600dp 时自动切换为侧边导航，内容收窄居中，
   编辑页从全屏改为居中卡片
 - 中英双语界面，开机自启，断网自动停止，绕过内网直连，IPv6 泄漏阻断
@@ -55,7 +55,7 @@ Kotlin 实现了一个精简的用户态 TCP/IP 栈，好处是无需 NDK、无 
                     ↓
         TcpSession（用户态状态机）/ UdpSession
                     ↓  protect() 过的 socket
-              ProxyClient（SOCKS5 握手 / HTTP CONNECT）
+              ProxyClient（Socks5 握手 / HTTP CONNECT）
                     ↓
                 上游代理 → 目标服务器
 ```
@@ -96,7 +96,7 @@ Kotlin 实现了一个精简的用户态 TCP/IP 栈，好处是无需 NDK、无 
 |------|------|
 | 不转发 IPv6 | 只做 IPv4。开启"阻断 IPv6"会把 IPv6 收进隧道丢弃，避免绕过代理泄漏 |
 | 不支持 ICMP | 代理协议本身承载不了，隧道内 `ping` 不通属正常现象 |
-| UDP 依赖代理能力 | 需要 SOCKS5 且支持 UDP ASSOCIATE；否则只有 DNS 能用（走 TCP） |
+| UDP 依赖代理能力 | 需要 Socks5 且支持 UDP ASSOCIATE；否则不转发普通 UDP |
 | 无窗口缩放 | 未协商 TCP Window Scaling，单连接吞吐受 64KB 窗口限制 |
 | 不做分片重组 | 分片 IP 包会被丢弃；TUN 的 MTU 由本应用设定，正常流量不会分片 |
 | 凭据明文存储 | 代理密码明文存于应用私有目录，已排除出云备份，但未做加密 |
@@ -127,4 +127,4 @@ IP/TCP/UDP 包的构造-解析往返、校验和自洽性、序列号回绕比�
 
 ## Fake IP（本 fork）
 
-HTTP CONNECT 和 SOCKS5 共用本地 Fake DNS：普通 UDP DNS 的 A 查询返回临时 IPv4，建立代理连接时还原原始域名。启用 SOCKS5 UDP 转发后，命中映射的 UDP 也按域名发送。已有真实 IP 的连接仍按 IP 走代理。旧的本地／代理 DNS 选项不再生效。此模式不是完整 DNS 解析器，其余记录类型返回空应答；Android 私人 DNS 是独立路径。
+HTTP CONNECT 和 Socks5 共用本地 Fake DNS：普通 UDP DNS 的 A 查询返回临时 IPv4，建立代理连接时还原原始域名。启用 Socks5 UDP 转发后，命中映射的 UDP 也按域名发送。已有真实 IP 的连接仍按 IP 走代理。旧的本地／代理 DNS 选项不再生效。此模式不是完整 DNS 解析器，其余记录类型返回空应答；Android 私人 DNS 是独立路径。

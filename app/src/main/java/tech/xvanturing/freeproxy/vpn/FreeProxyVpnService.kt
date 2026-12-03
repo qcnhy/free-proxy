@@ -11,6 +11,8 @@ import android.net.NetworkCapabilities
 import android.net.NetworkRequest
 import android.net.VpnService
 import android.os.Build
+import android.os.Handler
+import android.os.Looper
 import android.os.ParcelFileDescriptor
 import android.os.SystemClock
 import android.util.Log
@@ -58,8 +60,7 @@ class FreeProxyVpnService : VpnService() {
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private var engine: TunnelEngine? = null
     private var notificationJob: Job? = null
-    private var networkCallback: ConnectivityManager.NetworkCallback? = null
-    private val underlyingNetworks = mutableSetOf<Network>()
+    @Volatile private var networkCallback: ConnectivityManager.NetworkCallback? = null
 
     /** 串行化隧道的搭建与拆除，快速连续切换配置时不会交错。 */
     private val tunnelMutex = Mutex()
@@ -68,12 +69,20 @@ class FreeProxyVpnService : VpnService() {
      * 委托给 [VpnService.protect]。
      * 用组合而不是让本类直接实现接口，避免与父类同名方法产生签名歧义。
      */
-    private val protector = object : SocketProtector {
+    private fun socketProtector(network: Network?) = object : SocketProtector {
         override fun protect(socket: Socket): Boolean =
-            this@FreeProxyVpnService.protect(socket)
+            this@FreeProxyVpnService.protect(socket) && bindToNetwork { network?.bindSocket(socket) }
 
         override fun protect(socket: DatagramSocket): Boolean =
-            this@FreeProxyVpnService.protect(socket)
+            this@FreeProxyVpnService.protect(socket) && bindToNetwork { network?.bindSocket(socket) }
+
+        private inline fun bindToNetwork(bind: () -> Unit): Boolean = try {
+            bind()
+            true
+        } catch (e: Exception) {
+            Log.w(TAG, "Unable to bind proxy socket to its original network", e)
+            false
+        }
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -124,6 +133,13 @@ class FreeProxyVpnService : VpnService() {
             return
         }
 
+        val manager = getSystemService<ConnectivityManager>()
+        val underlying = if (settings.stopOnNetworkLoss) manager?.activeNetwork else null
+        if (settings.stopOnNetworkLoss && underlying == null) {
+            failWith(getString(R.string.network_exit_unavailable))
+            return
+        }
+
         VpnStateHolder.onConnecting(profile.id, profile.name)
         TunnelLog.service("SERVICE_STARTED")
         enterForeground()
@@ -132,7 +148,7 @@ class FreeProxyVpnService : VpnService() {
         // 隧道一旦建立，DNS 查询就会被路由进隧道，而隧道又依赖这次解析，形成死锁。
         val proxyAddress = try {
             withContext(Dispatchers.IO) {
-                InetSocketAddress(InetAddress.getByName(profile.host), profile.port)
+                InetSocketAddress(underlying?.getByName(profile.host) ?: InetAddress.getByName(profile.host), profile.port)
             }
         } catch (e: Exception) {
             failWith("无法解析代理服务器地址：${profile.host}")
@@ -151,7 +167,7 @@ class FreeProxyVpnService : VpnService() {
             profile = profile,
             proxyAddress = proxyAddress,
             mtu = settings.mtu,
-            protector = protector,
+            protector = socketProtector(underlying),
             appResolver = AppResolver(this@FreeProxyVpnService),
             dnsBlocker = DnsBlocker.fromSettings(settings),
         ).also { it.start() }
@@ -159,7 +175,11 @@ class FreeProxyVpnService : VpnService() {
         VpnStateHolder.onConnected(SystemClock.elapsedRealtime())
         TunnelLog.service("PROXY_READY", LogLevel.SUCCESS)
         startNotificationUpdates()
-        if (settings.stopOnNetworkLoss) watchUnderlyingNetwork()
+        if (underlying != null && manager != null && !watchUnderlyingNetwork(manager, underlying)) {
+            TunnelLog.service(getString(R.string.network_exit_unavailable), LogLevel.FAILURE)
+            stopTunnel()
+            return
+        }
         Log.i(TAG, "隧道已建立：${profile.summary}")
     }
 
@@ -317,49 +337,55 @@ class FreeProxyVpnService : VpnService() {
 
     // ------------------------------------------------------- 网络监听
 
-    /**
-     * 盯住底层（非 VPN）网络。
-     *
-     * 请求里带上 NOT_VPN，否则我们自己建立的隧道也会被算作一条可用网络，
-     * 那样就永远等不到"全部断开"。
-     */
-    private fun watchUnderlyingNetwork() {
-        val manager = getSystemService<ConnectivityManager>() ?: return
+    /** Observe only physical networks; creating our own VPN is not an exit change. */
+    private fun watchUnderlyingNetwork(manager: ConnectivityManager, initial: Network): Boolean {
         val request = NetworkRequest.Builder()
             .addCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
             .addCapability(NetworkCapabilities.NET_CAPABILITY_NOT_VPN)
             .build()
-
+        val trackBestPhysical = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
         val callback = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
-                synchronized(underlyingNetworks) { underlyingNetworks += network }
+                // On older Android this callback reports all matches, not a change of default.
+                if (trackBestPhysical && network != initial) stopForExitChange(this)
             }
 
             override fun onLost(network: Network) {
-                val allGone = synchronized(underlyingNetworks) {
-                    underlyingNetworks -= network
-                    underlyingNetworks.isEmpty()
-                }
-                if (allGone) {
-                    Log.i(TAG, "底层网络已断开，按设置停止隧道")
-                    TunnelLog.service("NETWORK_LOST", LogLevel.FAILURE)
-                    stopTunnel()
-                }
+                if (network == initial) stopForExitChange(this)
             }
         }
+        networkCallback = callback
+        return try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                manager.registerBestMatchingNetworkCallback(request, callback, Handler(Looper.getMainLooper()))
+            } else {
+                manager.registerNetworkCallback(request, callback)
+            }
+            // Do not compare activeNetwork here: Android can report our newly created VPN.
+            if (manager.getNetworkCapabilities(initial) == null) stopForExitChange(callback)
+            true
+        } catch (e: Exception) {
+            networkCallback = null
+            Log.w(TAG, "Unable to monitor proxy exit changes", e)
+            false
+        }
+    }
 
-        runCatching { manager.registerNetworkCallback(request, callback) }
-            .onSuccess { networkCallback = callback }
-            .onFailure { Log.w(TAG, "无法监听网络变化：${it.message}") }
+    private fun stopForExitChange(callback: ConnectivityManager.NetworkCallback) {
+        serviceScope.launch {
+            tunnelMutex.withLock {
+                if (networkCallback !== callback || engine == null) return@withLock
+                Log.i(TAG, "Original proxy exit was lost or replaced; stopping VPN")
+                TunnelLog.service(getString(R.string.network_exit_changed), LogLevel.NOTICE)
+                stopTunnel()
+            }
+        }
     }
 
     private fun stopWatchingNetwork() {
         val callback = networkCallback ?: return
         networkCallback = null
-        synchronized(underlyingNetworks) { underlyingNetworks.clear() }
-        runCatching {
-            getSystemService<ConnectivityManager>()?.unregisterNetworkCallback(callback)
-        }
+        runCatching { getSystemService<ConnectivityManager>()?.unregisterNetworkCallback(callback) }
     }
 
     // ----------------------------------------------------------- 通知

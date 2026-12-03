@@ -8,11 +8,13 @@ import tech.xvanturing.freeproxy.data.model.ProxyType
 import tech.xvanturing.freeproxy.vpn.dns.DnsBlocker
 import tech.xvanturing.freeproxy.vpn.log.TunnelLog
 import tech.xvanturing.freeproxy.vpn.net.DnsMessage
+import tech.xvanturing.freeproxy.vpn.net.DnsQuestion
 import tech.xvanturing.freeproxy.vpn.net.DnsResponse
 import tech.xvanturing.freeproxy.vpn.net.FakeDns
 import tech.xvanturing.freeproxy.vpn.net.HostRegistry
 import tech.xvanturing.freeproxy.vpn.net.PacketBuilder
 import tech.xvanturing.freeproxy.vpn.net.SessionKey
+import tech.xvanturing.freeproxy.vpn.net.toIpv4String
 import tech.xvanturing.freeproxy.vpn.net.toIpv4Bytes
 import tech.xvanturing.freeproxy.vpn.net.u8
 import tech.xvanturing.freeproxy.vpn.proxy.ProxyClient
@@ -74,9 +76,10 @@ class UdpSession(
     fun send(payload: ByteArray) {
         lastActivity = SystemClock.elapsedRealtime()
         if (isDns) {
-            logDnsQuery(payload)
             if (dnsBlocker != null && tryBlockDns(payload)) return
-            FakeDns.answer(payload)?.let { writeBackToTun(it, 0, it.size) }
+            val response = FakeDns.answer(payload)
+            if (response != null) writeBackToTun(response, 0, response.size)
+            logFakeDnsResult(payload, response)
             finish()
             return
         }
@@ -214,8 +217,9 @@ class UdpSession(
         val response = DnsResponse.buildBlockedResponse(payload, payload.size, ip) ?: return false
         writeBackToTun(response, 0, response.size)
         val rule = if (blocker.isAppBlocked(packageName)) "应用" else "域名"
+        val answer = if (question.type == DnsQuestion.TYPE_A) ip else "空应答"
         TunnelLog.dns(
-            "DNS ${question.typeName} ${question.name} → $ip（按$rule 拦截）",
+            "DNS ${question.typeName} ${question.name} → $answer（Host 固定：按$rule 匹配）",
             packageName,
             question.name,
         )
@@ -223,10 +227,16 @@ class UdpSession(
         return true
     }
 
-    private fun logDnsQuery(payload: ByteArray) {
+    private fun logFakeDnsResult(payload: ByteArray, response: ByteArray?) {
         val question = DnsMessage.readQuestion(payload, 0, payload.size) ?: return
+        val result = if (response == null) {
+            "未应答"
+        } else {
+            val address = DnsMessage.readAnswers(response, 0, response.size).firstOrNull()?.second
+            address?.let { "本地 Fake IP ${it.toIpv4String()}" } ?: "本地空应答"
+        }
         TunnelLog.dns(
-            "DNS ${question.typeName} ${question.name}",
+            "DNS ${question.typeName} ${question.name} → $result",
             resolvePackage(),
             question.name,
         )

@@ -257,7 +257,7 @@ private fun ProtocolBadge(type: ProxyType) {
         shape = RoundedCornerShape(6.dp),
     ) {
         Text(
-            text = if (type == ProxyType.SOCKS5) "SOCKS5" else "HTTP",
+            text = if (type == ProxyType.SOCKS5) "Socks5" else "HTTP",
             style = MaterialTheme.typography.labelSmall,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),

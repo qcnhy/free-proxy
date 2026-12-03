@@ -11,19 +11,9 @@ enum class ProxyType {
 
     val displayName: String
         get() = when (this) {
-            SOCKS5 -> "SOCKS5"
+            SOCKS5 -> "Socks5"
             HTTP -> "HTTP CONNECT"
         }
-}
-
-/** 兼容旧配置文件；当前隧道统一使用 Fake DNS。 */
-@Serializable
-enum class DnsMode {
-    /** 经代理解析：隐私更好，代理看得到你查了什么，本地网络看不到。 */
-    PROXY,
-
-    /** 本地直连解析：更快，但查询对所在网络可见。 */
-    DIRECT,
 }
 
 /** 一条代理配置。密码以明文存放在应用私有目录，并已排除出云备份。 */
@@ -38,7 +28,6 @@ data class ProxyProfile(
     val password: String = "",
     /** 仅 SOCKS5 有效：是否用 UDP ASSOCIATE 转发 UDP。 */
     val udpOverSocks: Boolean = true,
-    val dnsMode: DnsMode = DnsMode.PROXY,
 ) {
     val requiresAuth: Boolean get() = username.isNotEmpty()
 
@@ -71,12 +60,11 @@ enum class ThemeMode {
 data class AppSettings(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = true,
-    val dnsServer: String = "1.1.1.1",
     val mtu: Int = 1500,
     val enableIpv6: Boolean = false,
     val bypassLan: Boolean = true,
     val autoStart: Boolean = false,
-    /** 底层网络断开时自动停止隧道，避免连接长时间挂死。 */
+    /** 原出口网络断开或切换时自动停止隧道。 */
     val stopOnNetworkLoss: Boolean = false,
     val routingMode: AppRoutingMode = AppRoutingMode.ALL,
     /** 参与分应用规则的包名集合，含义随 [routingMode] 变化。 */

@@ -5,6 +5,7 @@ import android.os.SystemClock
 import android.util.Log
 import tech.xvanturing.freeproxy.data.model.ProxyProfile
 import tech.xvanturing.freeproxy.vpn.dns.DnsBlocker
+import tech.xvanturing.freeproxy.vpn.net.FakeDns
 import tech.xvanturing.freeproxy.vpn.net.Ipv4Header
 import tech.xvanturing.freeproxy.vpn.net.PROTO_TCP
 import tech.xvanturing.freeproxy.vpn.net.PROTO_UDP
@@ -114,6 +115,12 @@ class TunnelEngine(
     private fun handleTcp(ip: Ipv4Header, buffer: ByteArray) {
         val tcp = TcpHeader.parse(buffer, ip.headerLength, ip.payloadLength) ?: return
         val key = SessionKey(ip.sourceIp, tcp.sourcePort, ip.destIp, tcp.destPort)
+        // Android probes DoT on the VPN resolver when Private DNS is automatic.
+        // This synthetic resolver has no DoT listener; reject the probe without a proxy log.
+        if (key.destIp == FakeDns.DNS_IPV4 && key.destPort == 853) {
+            if (!tcp.isRst) sendReset(key, tcp)
+            return
+        }
         val payloadOffset = ip.headerLength + tcp.dataOffset
         val payloadLength = ip.totalLength - payloadOffset
         if (payloadLength < 0) return

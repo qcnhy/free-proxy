@@ -24,8 +24,8 @@ android {
         applicationId = "tech.xvanturing.freeproxy"
         minSdk = 24
         targetSdk = 36
-        versionCode = 7
-        versionName = "1.1.2"
+        versionCode = 24
+        versionName = "1.3.1"
     }
 
     androidResources {

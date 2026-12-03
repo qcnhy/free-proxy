@@ -2,7 +2,7 @@
 
 English | [简体中文](README.zh-CN.md)
 
-An Android client that turns an HTTP / SOCKS5 proxy into a system-wide VPN.
+An Android client that turns an HTTP / Socks5 proxy into a system-wide VPN.
 
 Traffic from every app — or only the ones you pick — is captured by `VpnService` as raw IP
 packets, reassembled into TCP / UDP sessions in userspace, and forwarded through the upstream
@@ -10,7 +10,7 @@ proxy. Apps with no proxy support of their own end up going through it anyway.
 
 ## Features
 
-- **Profile management**: multiple SOCKS5 / HTTP CONNECT profiles with username/password auth;
+- **Profile management**: multiple Socks5 / HTTP CONNECT profiles with username/password auth;
   duplicate, edit and delete, plus a connectivity test that performs a real handshake before saving
 - **Per-app routing**: three modes — all apps / allow list (only the selected ones are proxied) /
   bypass list (the selected ones go direct)
@@ -19,7 +19,7 @@ proxy. Apps with no proxy support of their own end up going through it anyway.
   one-tap disconnect
 - **Activity log**: live throughput bar plus a colour-coded event stream recording DNS lookups
   and the outcome of every connection, labelled with the app that opened it
-- **Fake DNS**: HTTP CONNECT and SOCKS5 resolve target domains at the proxy
+- **Fake DNS**: HTTP CONNECT and Socks5 resolve target domains at the proxy
 - **Tablets and large screens**: at 600dp of window width the bottom bar becomes a navigation
   rail, content is centred within a readable width, and the editor becomes a centred card
 - English and Simplified Chinese, start on boot, stop when the network drops, bypass private
@@ -62,7 +62,7 @@ app → system routing → TUN device
                          ↓
              TcpSession (userspace state machine) / UdpSession
                          ↓  protect()-ed socket
-                   ProxyClient (SOCKS5 handshake / HTTP CONNECT)
+                   ProxyClient (Socks5 handshake / HTTP CONNECT)
                          ↓
                      upstream proxy → destination
 ```
@@ -113,7 +113,7 @@ installed before upgrading.
 |---|---|
 | No IPv6 forwarding | IPv4 only. "Block IPv6" pulls IPv6 into the tunnel and drops it so it cannot leak around the proxy |
 | No ICMP | Proxy protocols cannot carry it, so `ping` inside the tunnel failing is expected |
-| UDP depends on the proxy | Needs SOCKS5 with UDP ASSOCIATE; otherwise only DNS works (over TCP) |
+| UDP depends on the proxy | Needs Socks5 with UDP ASSOCIATE; otherwise application UDP is not relayed |
 | No window scaling | TCP Window Scaling is not negotiated, so per-connection throughput is capped by the 64KB window |
 | No fragment reassembly | Fragmented IP packets are dropped; the TUN MTU is set by this app, so normal traffic never fragments |
 | Credentials stored in plaintext | Proxy passwords live unencrypted in the app's private directory, excluded from cloud backup |
@@ -147,4 +147,4 @@ permission.
 
 ## Fake IP (fork)
 
-HTTP CONNECT and SOCKS5 use local Fake DNS for ordinary UDP DNS. The VPN returns synthetic IPv4 A records and restores the original domain when connecting through the upstream proxy. SOCKS5 UDP sends a domain destination when its UDP relay is enabled. Connections to real IPs continue to use IP destinations. The old local/proxied DNS setting is no longer used. This is not a full DNS resolver: other record types get empty answers, and Android Private DNS is separate.
+HTTP CONNECT and Socks5 use local Fake DNS for ordinary UDP DNS. The VPN returns synthetic IPv4 A records and restores the original domain when connecting through the upstream proxy. Socks5 UDP sends a domain destination when its UDP relay is enabled. Connections to real IPs continue to use IP destinations. The old local/proxied DNS setting is no longer used. This is not a full DNS resolver: other record types get empty answers, and Android Private DNS is separate.
