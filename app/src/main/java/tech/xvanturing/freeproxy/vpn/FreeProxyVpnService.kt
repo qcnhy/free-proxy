@@ -248,7 +248,7 @@ class FreeProxyVpnService : VpnService() {
             .setSession(profile.name)
             .setMtu(settings.mtu)
             .addAddress(TUN_ADDRESS, TUN_PREFIX)
-            .addDnsServer(settings.dnsServer)
+            .addDnsServer(tech.xvanturing.freeproxy.vpn.net.FakeDns.DNS_ADDRESS)
             .setConfigureIntent(
                 PendingIntent.getActivity(
                     this,

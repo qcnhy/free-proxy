@@ -16,7 +16,7 @@ enum class ProxyType {
         }
 }
 
-/** DNS 查询的走向。 */
+/** 兼容旧配置文件；当前隧道统一使用 Fake DNS。 */
 @Serializable
 enum class DnsMode {
     /** 经代理解析：隐私更好，代理看得到你查了什么，本地网络看不到。 */

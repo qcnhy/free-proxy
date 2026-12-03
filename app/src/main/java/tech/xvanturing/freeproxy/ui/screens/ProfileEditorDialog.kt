@@ -63,7 +63,6 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
 import tech.xvanturing.freeproxy.R
-import tech.xvanturing.freeproxy.data.model.DnsMode
 import tech.xvanturing.freeproxy.data.model.ProxyProfile
 import tech.xvanturing.freeproxy.data.model.ProxyType
 import tech.xvanturing.freeproxy.ui.components.FreeProxyTextField
@@ -88,7 +87,6 @@ fun ProfileEditorDialog(
     var username by remember { mutableStateOf(initial.username) }
     var password by remember { mutableStateOf(initial.password) }
     var udpOverSocks by remember { mutableStateOf(initial.udpOverSocks) }
-    var dnsMode by remember { mutableStateOf(initial.dnsMode) }
     var passwordVisible by remember { mutableStateOf(false) }
     var validate by remember { mutableStateOf(false) }
     var testState by remember { mutableStateOf<TestState>(TestState.Idle) }
@@ -107,7 +105,6 @@ fun ProfileEditorDialog(
         username = username.trim(),
         password = password,
         udpOverSocks = udpOverSocks,
-        dnsMode = dnsMode,
     )
 
     val wide = isWideLayout()
@@ -390,22 +387,6 @@ fun ProfileEditorDialog(
                         )
                     }
 
-                    EditorSection(stringResource(R.string.profile_dns_mode)) {
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            DnsMode.entries.forEach { candidate ->
-                                FilterChip(
-                                    selected = dnsMode == candidate,
-                                    onClick = { dnsMode = candidate },
-                                    label = { Text(stringResource(candidate.labelRes)) },
-                                )
-                            }
-                        }
-                        Text(
-                            text = stringResource(dnsMode.descriptionRes),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
                 }
             }
         }
@@ -455,15 +436,3 @@ private sealed interface TestState {
     data class Passed(val elapsedMillis: Long) : TestState
     data class Failed(val reason: String) : TestState
 }
-
-private val DnsMode.labelRes: Int
-    get() = when (this) {
-        DnsMode.PROXY -> R.string.dns_mode_proxy
-        DnsMode.DIRECT -> R.string.dns_mode_direct
-    }
-
-private val DnsMode.descriptionRes: Int
-    get() = when (this) {
-        DnsMode.PROXY -> R.string.dns_mode_proxy_desc
-        DnsMode.DIRECT -> R.string.dns_mode_direct_desc
-    }

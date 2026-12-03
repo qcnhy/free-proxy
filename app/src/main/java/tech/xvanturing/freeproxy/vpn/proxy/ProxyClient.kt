@@ -1,6 +1,7 @@
 package tech.xvanturing.freeproxy.vpn.proxy
 
 import android.util.Base64
+import tech.xvanturing.freeproxy.vpn.net.FakeDns
 import tech.xvanturing.freeproxy.data.model.ProxyProfile
 import tech.xvanturing.freeproxy.data.model.ProxyType
 import java.io.ByteArrayOutputStream
@@ -28,15 +29,16 @@ class ProxyClient(
 
     /** 与目标建立一条 TCP 隧道，返回握手完成、可直接收发数据的 socket。 */
     @Throws(IOException::class)
-    fun connectTcp(destination: InetAddress, destinationPort: Int): Socket {
+    fun connectTcp(destination: InetAddress, destinationPort: Int, domain: String? = null): Socket {
+        require(domain == null || FakeDns.isValidProxyName(domain))
         val socket = openProtectedSocket()
         try {
             socket.connect(proxyAddress, CONNECT_TIMEOUT_MS)
             socket.soTimeout = HANDSHAKE_TIMEOUT_MS
             socket.tcpNoDelay = true
             when (profile.type) {
-                ProxyType.SOCKS5 -> socks5Connect(socket, destination, destinationPort)
-                ProxyType.HTTP -> httpConnect(socket, destination, destinationPort)
+                ProxyType.SOCKS5 -> socks5Connect(socket, destination, destinationPort, domain)
+                ProxyType.HTTP -> httpConnect(socket, destination, destinationPort, domain)
             }
             // 握手完毕后回到阻塞读，转发循环靠 close() 来中断
             socket.soTimeout = 0
@@ -101,7 +103,7 @@ class ProxyClient(
 
     // ---------------------------------------------------------------- SOCKS5
 
-    private fun socks5Connect(socket: Socket, destination: InetAddress, port: Int) {
+    private fun socks5Connect(socket: Socket, destination: InetAddress, port: Int, domain: String?) {
         val input = socket.getInputStream()
         val output = socket.getOutputStream()
         negotiateAuth(input, output)
@@ -110,7 +112,14 @@ class ProxyClient(
             write(SOCKS_VERSION)
             write(CMD_CONNECT)
             write(0x00)
-            writeAddress(destination, port)
+            if (domain == null) writeAddress(destination, port) else {
+                val name = domain.toByteArray(Charsets.US_ASCII)
+                write(ATYP_DOMAIN)
+                write(name.size)
+                write(name)
+                write((port ushr 8) and 255)
+                write(port and 255)
+            }
         }
         output.write(request.toByteArray())
         output.flush()
@@ -183,8 +192,8 @@ class ProxyClient(
 
     // ------------------------------------------------------------ HTTP CONNECT
 
-    private fun httpConnect(socket: Socket, destination: InetAddress, port: Int) {
-        val hostLiteral = destination.toLiteral(port)
+    private fun httpConnect(socket: Socket, destination: InetAddress, port: Int, domain: String?) {
+        val hostLiteral = domain?.let { "$it:$port" } ?: destination.toLiteral(port)
         val request = buildString {
             append("CONNECT ").append(hostLiteral).append(" HTTP/1.1\r\n")
             append("Host: ").append(hostLiteral).append("\r\n")

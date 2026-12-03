@@ -19,8 +19,7 @@ proxy. Apps with no proxy support of their own end up going through it anyway.
   one-tap disconnect
 - **Activity log**: live throughput bar plus a colour-coded event stream recording DNS lookups
   and the outcome of every connection, labelled with the app that opened it
-- **DNS resolution mode**: each profile can send DNS through the proxy (privacy) or resolve
-  locally (speed)
+- **Fake DNS**: HTTP CONNECT and SOCKS5 resolve target domains at the proxy
 - **Tablets and large screens**: at 600dp of window width the bottom bar becomes a navigation
   rail, content is centred within a readable width, and the editor becomes a centred card
 - English and Simplified Chinese, start on boot, stop when the network drops, bypass private
@@ -79,9 +78,7 @@ device through a write queue.
 - **Bypassing LAN traffic is routing, not dropping**: `RouteCalculator` recursively subtracts
   RFC 1918 and friends from `0.0.0.0/0` and declares only the complement to the TUN device, so
   private addresses keep using the physical interface.
-- **Automatic DNS downgrade**: when the proxy cannot carry UDP (an HTTP proxy, or UDP ASSOCIATE
-  turned off), DNS falls back to DNS-over-TCP (RFC 7766) through the proxy, so name resolution
-  keeps working.
+- **Local Fake DNS**: ordinary UDP DNS receives a synthetic IPv4 response, without opening a separate DNS tunnel.
 - **An empty allow list degrades on purpose**: never calling Android's `addAllowedApplication` is
   equivalent to "allow everything", which is easy to misread, so an empty allow list falls back
   to global mode.
@@ -147,3 +144,7 @@ permission.
 ## License
 
 [Apache License 2.0](LICENSE).
+
+## Fake IP (fork)
+
+HTTP CONNECT and SOCKS5 use local Fake DNS for ordinary UDP DNS. The VPN returns synthetic IPv4 A records and restores the original domain when connecting through the upstream proxy. SOCKS5 UDP sends a domain destination when its UDP relay is enabled. Connections to real IPs continue to use IP destinations. The old local/proxied DNS setting is no longer used. This is not a full DNS resolver: other record types get empty answers, and Android Private DNS is separate.

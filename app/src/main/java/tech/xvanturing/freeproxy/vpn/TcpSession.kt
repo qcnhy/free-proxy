@@ -5,6 +5,7 @@ import android.system.OsConstants
 import android.util.Log
 import tech.xvanturing.freeproxy.vpn.log.LogLevel
 import tech.xvanturing.freeproxy.vpn.log.TunnelLog
+import tech.xvanturing.freeproxy.vpn.net.FakeDns
 import tech.xvanturing.freeproxy.vpn.net.HostRegistry
 import tech.xvanturing.freeproxy.vpn.net.PacketBuilder
 import tech.xvanturing.freeproxy.vpn.net.SessionKey
@@ -94,13 +95,17 @@ class TcpSession(
         job = scope.launch(ioDispatcher) {
             // UID 反查要趁 socket 还在，因此放在建立隧道之前
             val packageName = appResolver?.resolve(OsConstants.IPPROTO_TCP, key)
-            val target = HostRegistry.describe(key.destIp, key.destPort)
+            val fakeDomain = FakeDns.lookup(key.destIp)
+            val target = fakeDomain?.let { "$it:${key.destPort}" } ?: HostRegistry.describe(key.destIp, key.destPort)
             // 目标是主机名（而非 IP 字面量）时，允许从日志把它加入 DNS 拦截
             val targetHost = target.substringBeforeLast(':')
             val targetDomain = targetHost.takeIf { host -> host.any { it.isLetter() } }
 
             val connected = try {
-                proxyClient.connectTcp(key.destIp.toInetAddress(), key.destPort)
+                if (fakeDomain == null && FakeDns.isFake(key.destIp)) {
+                    throw java.io.IOException("Expired Fake IP; resolve the domain again")
+                }
+                proxyClient.connectTcp(key.destIp.toInetAddress(), key.destPort, fakeDomain)
             } catch (e: Exception) {
                 Log.d(TAG, "连接失败 $key：${e.message}")
                 TunnelLog.connect(

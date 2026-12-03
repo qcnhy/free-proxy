@@ -50,7 +50,6 @@ fun SettingsScreen(
     val context = LocalContext.current
 
     var showThemeDialog by remember { mutableStateOf(false) }
-    var showDnsDialog by remember { mutableStateOf(false) }
     var showMtuDialog by remember { mutableStateOf(false) }
 
     val versionName = remember {
@@ -102,11 +101,6 @@ fun SettingsScreen(
                 if (settings.dnsBlockEnabled) R.string.dns_block_on else R.string.dns_block_off,
             ),
             onClick = onOpenDnsBlock,
-        )
-        SettingRow(
-            title = stringResource(R.string.settings_dns),
-            subtitle = settings.dnsServer,
-            onClick = { showDnsDialog = true },
         )
         SettingRow(
             title = stringResource(R.string.settings_mtu),
@@ -163,19 +157,6 @@ fun SettingsScreen(
                 showThemeDialog = false
             },
             onDismiss = { showThemeDialog = false },
-        )
-    }
-
-    if (showDnsDialog) {
-        TextInputDialog(
-            title = stringResource(R.string.settings_dns),
-            initial = settings.dnsServer,
-            keyboardType = KeyboardType.Uri,
-            onConfirm = { value ->
-                if (value.isNotBlank()) viewModel.setDnsServer(value.trim())
-                showDnsDialog = false
-            },
-            onDismiss = { showDnsDialog = false },
         )
     }
 

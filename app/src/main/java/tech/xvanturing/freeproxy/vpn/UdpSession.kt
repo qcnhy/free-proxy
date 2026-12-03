@@ -3,23 +3,21 @@ package tech.xvanturing.freeproxy.vpn
 import android.os.SystemClock
 import android.system.OsConstants
 import android.util.Log
-import tech.xvanturing.freeproxy.data.model.DnsMode
 import tech.xvanturing.freeproxy.data.model.ProxyProfile
 import tech.xvanturing.freeproxy.data.model.ProxyType
 import tech.xvanturing.freeproxy.vpn.dns.DnsBlocker
 import tech.xvanturing.freeproxy.vpn.log.TunnelLog
 import tech.xvanturing.freeproxy.vpn.net.DnsMessage
 import tech.xvanturing.freeproxy.vpn.net.DnsResponse
+import tech.xvanturing.freeproxy.vpn.net.FakeDns
 import tech.xvanturing.freeproxy.vpn.net.HostRegistry
 import tech.xvanturing.freeproxy.vpn.net.PacketBuilder
 import tech.xvanturing.freeproxy.vpn.net.SessionKey
-import tech.xvanturing.freeproxy.vpn.net.toInetAddress
 import tech.xvanturing.freeproxy.vpn.net.toIpv4Bytes
 import tech.xvanturing.freeproxy.vpn.net.u8
 import tech.xvanturing.freeproxy.vpn.proxy.ProxyClient
 import tech.xvanturing.freeproxy.vpn.proxy.SocketProtector
 import tech.xvanturing.freeproxy.vpn.proxy.UdpAssociation
-import tech.xvanturing.freeproxy.vpn.proxy.readExactly
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
@@ -33,8 +31,7 @@ import java.util.concurrent.atomic.AtomicBoolean
  *
  * 转发方式取决于配置：
  *  - SOCKS5 且开启 UDP：走 UDP ASSOCIATE，全协议支持；
- *  - 其余情况：只放行 DNS，并自动降级为 DNS over TCP（RFC 7766）经代理查询，
- *    这样即使上游只有 HTTP CONNECT，域名解析依然可用。
+ *  - DNS 使用本地 Fake IP；其余 UDP 仅在开启 SOCKS5 UDP 时转发。
  *
  * 每个四元组独占一条转发通道 —— 共享一个中继 socket 会让回程包无法区分本地源端口。
  */
@@ -79,12 +76,12 @@ class UdpSession(
         if (isDns) {
             logDnsQuery(payload)
             if (dnsBlocker != null && tryBlockDns(payload)) return
+            FakeDns.answer(payload)?.let { writeBackToTun(it, 0, it.size) }
+            finish()
+            return
         }
         when {
-            // 直连解析优先判断：这条路径完全不碰代理
-            isDns && profile.dnsMode == DnsMode.DIRECT -> sendDnsDirect(payload)
             useSocksUdp -> sendOverSocks(payload)
-            isDns -> sendDnsOverTcp(payload)
             else -> {
                 // 代理不支持 UDP：静默丢弃。应用侧通常会自行回退到 TCP。
                 Log.d(TAG, "丢弃 UDP（代理未启用 UDP 转发）：$key")
@@ -131,14 +128,23 @@ class UdpSession(
     private fun forward(payload: ByteArray) {
         val socket = relaySocket ?: return
         val relay = association?.relayAddress ?: return
+        val domain = FakeDns.lookup(key.destIp)
+        if (domain == null && FakeDns.isFake(key.destIp)) { finish(); return }
         try {
             // SOCKS5 UDP 请求头：RSV(2) FRAG(1) ATYP ADDR PORT
             val framed = ByteArrayOutputStream(payload.size + 10).apply {
                 write(0)
                 write(0)
                 write(0)
-                write(ProxyClient.ATYP_IPV4)
-                write(key.destIp.toIpv4Bytes())
+                if (domain == null) {
+                    write(ProxyClient.ATYP_IPV4)
+                    write(key.destIp.toIpv4Bytes())
+                } else {
+                    val name = domain.toByteArray(Charsets.US_ASCII)
+                    write(ProxyClient.ATYP_DOMAIN)
+                    write(name.size)
+                    write(name)
+                }
                 write((key.destPort ushr 8) and 0xFF)
                 write(key.destPort and 0xFF)
                 write(payload)
@@ -191,76 +197,6 @@ class UdpSession(
         }
         offset += 2 // 端口
         return if (offset < length) offset else null
-    }
-
-    // -------------------------------------------------------- DNS / TCP
-
-    /**
-     * DNS 是一问一答，直接为每次查询开一条隧道：
-     * TCP 承载的 DNS 报文前面多两个字节的长度前缀。
-     */
-    private fun sendDnsOverTcp(payload: ByteArray) {
-        scope.launch(ioDispatcher) {
-            try {
-                proxyClient.connectTcp(key.destIp.toInetAddress(), key.destPort).use { socket ->
-                    socket.soTimeout = DNS_TIMEOUT_MS
-                    socket.getOutputStream().apply {
-                        write((payload.size ushr 8) and 0xFF)
-                        write(payload.size and 0xFF)
-                        write(payload)
-                        flush()
-                    }
-                    VpnStateHolder.uploadCounter.addAndGet(payload.size.toLong())
-
-                    val input = socket.getInputStream()
-                    val header = input.readExactly(2)
-                    val length = ((header[0].toInt() and 0xFF) shl 8) or (header[1].toInt() and 0xFF)
-                    if (length in 1..MAX_DATAGRAM) {
-                        val response = input.readExactly(length)
-                        VpnStateHolder.downloadCounter.addAndGet(length.toLong())
-                        writeBackToTun(response, 0, length)
-                    }
-                }
-            } catch (e: Exception) {
-                Log.d(TAG, "DNS over TCP 失败 $key：${e.message}")
-            } finally {
-                finish()
-            }
-        }
-    }
-
-    /**
-     * 本地直连解析：用一个 protect 过的 socket 直接问 DNS 服务器。
-     * 快，但查询内容对所在网络可见 —— 这是用户在配置里明确选择的取舍。
-     */
-    private fun sendDnsDirect(payload: ByteArray) {
-        scope.launch(ioDispatcher) {
-            try {
-                DatagramSocket().use { socket ->
-                    if (!protector.protect(socket)) return@launch
-                    socket.soTimeout = DNS_TIMEOUT_MS
-                    socket.send(
-                        DatagramPacket(
-                            payload,
-                            payload.size,
-                            key.destIp.toInetAddress(),
-                            key.destPort,
-                        ),
-                    )
-                    VpnStateHolder.uploadCounter.addAndGet(payload.size.toLong())
-
-                    val buffer = ByteArray(MAX_DATAGRAM)
-                    val response = DatagramPacket(buffer, buffer.size)
-                    socket.receive(response)
-                    VpnStateHolder.downloadCounter.addAndGet(response.length.toLong())
-                    writeBackToTun(buffer, 0, response.length)
-                }
-            } catch (e: Exception) {
-                Log.d(TAG, "直连 DNS 失败 $key：${e.message}")
-            } finally {
-                finish()
-            }
-        }
     }
 
     // ------------------------------------------------------------ 日志
@@ -342,7 +278,6 @@ class UdpSession(
     private companion object {
         const val TAG = "UdpSession"
         const val DNS_PORT = 53
-        const val DNS_TIMEOUT_MS = 10_000
         const val MAX_DATAGRAM = 65507
         const val DNS_IDLE_MS = 20_000L
         const val UDP_IDLE_MS = 120_000L
