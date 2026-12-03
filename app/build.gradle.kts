@@ -1,3 +1,4 @@
+// Modified by qcnhy for the independent FreeProxy fork.
 import java.util.Properties
 
 plugins {

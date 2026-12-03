@@ -21,3 +21,5 @@ FreeProxy 把 Socks5 或 HTTP CONNECT 代理转换成 Android 的系统级 VPN�
 只做 IPv4。代理协议承载不了 ICMP，隧道内 ping 不通属正常现象。UDP 转发需要代理为 Socks5 且支持 UDP ASSOCIATE。普通 DNS 由本地 Fake DNS 应答。代理密码以明文存放在应用私有目录（已排除出云备份）。日志里的应用归属依赖 Android 10 及以上的系统接口。
 
 FreeProxy 本身不提供任何代理服务器，需要你自备。
+
+Modified by qcnhy for the independent FreeProxy fork.

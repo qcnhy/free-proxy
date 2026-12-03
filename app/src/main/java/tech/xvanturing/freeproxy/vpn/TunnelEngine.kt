@@ -1,3 +1,4 @@
+// Modified by qcnhy for the independent FreeProxy fork.
 package tech.xvanturing.freeproxy.vpn
 
 import android.os.ParcelFileDescriptor

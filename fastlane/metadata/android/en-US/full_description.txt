@@ -21,3 +21,5 @@ Known limits
 IPv4 only. ICMP cannot be carried by proxy protocols, so ping inside the tunnel will not work. UDP forwarding needs a Socks5 proxy that supports UDP ASSOCIATE — without it, application UDP is not relayed. Ordinary DNS is answered locally by Fake DNS. Proxy credentials are stored unencrypted in the app's private directory (excluded from cloud backup). Per-app attribution in the log requires Android 10 or newer.
 
 FreeProxy does not provide any proxy servers. You bring your own.
+
+Modified by qcnhy for the independent FreeProxy fork.

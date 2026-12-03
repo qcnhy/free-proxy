@@ -1,3 +1,4 @@
+<!-- Modified by qcnhy for the independent FreeProxy fork. -->
 # FreeProxy
 
 [English](README.md) | 简体中文

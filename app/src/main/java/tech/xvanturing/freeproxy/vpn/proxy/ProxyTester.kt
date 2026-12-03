@@ -1,3 +1,4 @@
+// Modified by qcnhy for the independent FreeProxy fork.
 package tech.xvanturing.freeproxy.vpn.proxy
 
 import android.os.SystemClock

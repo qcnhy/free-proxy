@@ -1,3 +1,4 @@
+// Modified by qcnhy for the independent FreeProxy fork.
 package tech.xvanturing.freeproxy.ui.screens
 
 import android.os.Build
