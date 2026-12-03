@@ -90,7 +90,7 @@
     <string name="settings_ipv6">Block IPv6</string>
     <string name="settings_ipv6_desc">Capture IPv6 traffic in the tunnel and drop it, so it cannot leak around the proxy</string>
     <string name="settings_bypass_lan">Bypass private networks</string>
-    <string name="settings_bypass_lan_desc">Send LAN traffic directly instead of through the proxy</string>
+    <string name="settings_bypass_lan_desc">Private IPv4 addresses connect directly. LAN hostnames are not bypassed automatically because DNS is not resolved locally.</string>
     <string name="settings_auto_start">Start on boot</string>
     <string name="settings_auto_start_desc">Reconnect the last profile after restart</string>
     <string name="settings_about">About</string>

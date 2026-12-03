@@ -87,7 +87,7 @@
     <string name="settings_ipv6">阻断 IPv6</string>
     <string name="settings_ipv6_desc">把 IPv6 流量收进隧道并丢弃，避免绕过代理泄漏出去</string>
     <string name="settings_bypass_lan">绕过内网地址</string>
-    <string name="settings_bypass_lan_desc">局域网流量直连，不经过代理</string>
+    <string name="settings_bypass_lan_desc">内网 IPv4 地址直连；内网域名无法自动绕过，因为本地不解析 DNS。</string>
     <string name="settings_auto_start">开机自启</string>
     <string name="settings_auto_start_desc">重启后自动连接上次使用的配置</string>
     <string name="settings_about">关于</string>
