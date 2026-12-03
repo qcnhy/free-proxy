@@ -44,7 +44,7 @@
     <string name="profile_username">用户名</string>
     <string name="profile_password">密码</string>
     <string name="profile_udp">通过 SOCKS5 转发 UDP</string>
-    <string name="profile_udp_hint">需要代理支持 UDP ASSOCIATE。关闭时 UDP 将被丢弃，DNS 自动改用 TCP 查询。</string>
+    <string name="profile_udp_hint">需要代理支持 UDP ASSOCIATE。关闭后不转发 UDP；普通 DNS 仍由本地 Fake DNS 应答。</string>
     <string name="profile_in_use">使用中</string>
     <string name="profile_switched_toast">已切换到 %1$s</string>
     <string name="profile_delete_title">删除配置？</string>
